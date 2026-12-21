@@ -1,0 +1,1069 @@
+---
+title: "Introduction to Linear Regression"
+subtitle: "Least squares lines, residuals, and correlation in Elmhurst College aid, and high-leverage outliers and slope inference in US midterm elections."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 8
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(tidyverse)
+library(openintro)
+library(broom)
+library(scales)
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Chapter 8: Introduction to linear regression](https://github.com/OpenIntroStat/openintro-statistics/tree/master/ch_regr_simple_linear) from [*OpenIntro Statistics*](https://www.openintro.org/book/os/) (4th edition) by David Diez, Mine Çetinkaya-Rundel, and Christopher D Barr. You will learn how to fit and interpret a least squares regression line, evaluate residuals and correlation, diagnose high-leverage and influential outliers, and conduct t-based hypothesis tests and confidence intervals for a regression slope.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `linear-regression`. If you are not, create one and then connect to it.
+
+Create a new file, `analysis.qmd`, with the title `"Introduction to Linear Regression"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render analysis.qmd
+```
+
+Open `analysis.html` with Live Server (right-click it in the Explorer → **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `analysis_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named linear-regression. If you are not, create one and then connect to it. Create a new file, analysis.qmd, with the title \"Introduction to Linear Regression\" and your name as the author. In a bash Terminal, render it: quarto render analysis.qmd Open analysis.html with Live Server (right-click it in the Explorer → Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with analysis_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+analysis_files
+```
+
+###
+
+Linear models can be used for prediction or to evaluate whether there is a linear relationship between two numerical variables. When we use $x$ to predict $y$ in $y = \beta_0 + \beta_1 x + \varepsilon$, we call $x$ the *explanatory* or *predictor* variable and $y$ the *response*.
+
+### Exercise 2
+
+Add a chunk to `analysis.qmd` that loads the **[tidyverse](https://www.tidyverse.org/)**, **[openintro](https://openintrostat.github.io/openintro/)**, **[broom](https://broom.tidymodels.org/)**, and **[scales](https://scales.r-lib.org/)**, with `#| message: false` so the startup messages stay out of the rendered page. Add `execute: echo: false` to the YAML header. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a chunk to analysis.qmd that loads the tidyverse, openintro, broom, and scales, with #| message: false so the startup messages stay out of the rendered page. Add execute: echo: false to the YAML header. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+#| message: false
+library(tidyverse)
+library(openintro)
+library(broom)
+library(scales)
+```
+
+###
+
+**openintro** holds all four datasets in this chapter (`possum`, `elmhurst`, `mariokart`, and `midterms_house`), while **broom** turns fitted regression models into rectangular tibbles of coefficients and observation-level residuals.
+
+## Least squares lines, residuals, and correlation
+
+It is rare for natural data to fall perfectly on a straight line, and instead observations usually appear as a *cloud of points* around a linear trend. We start by predicting head length from total length among Australian brushtail possums in `possum` and then model institutional gift aid from family income among freshmen at Elmhurst College in `elmhurst`.
+
+### Exercise 1
+
+Add a chunk to `analysis.qmd` that prints `possum`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: least-squares-lines-residuals-and-correlation-1
+#| echo: false
+learnr2::question(
+  "Add a chunk to analysis.qmd that prints possum. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: least-squares-lines-residuals-and-correlation-1-answer
+#| echo: true
+possum
+```
+
+###
+
+Researchers captured 104 mountain brushtail possums in Australia and took body measurements before releasing the animals back into the wild. Check the units before modeling: `total_l` measures head-to-tail length in centimeters (`89` cm in row 1), whereas `head_l` measures head length in millimeters (`94.1` mm in row 1).
+
+### Exercise 2
+
+Replace the code in that chunk so that it summarizes `possum` with the sample size `n`, the mean and standard deviation of `total_l` and `head_l`, and the correlation `r` between `total_l` and `head_l`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: least-squares-lines-residuals-and-correlation-2
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it summarizes possum with the sample size n, the mean and standard deviation of total_l and head_l, and the correlation r between total_l and head_l. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: least-squares-lines-residuals-and-correlation-2-answer
+#| echo: true
+possum |>
+  summarize(
+    n = n(),
+    mean_total = mean(total_l),
+    sd_total = sd(total_l),
+    mean_head = mean(head_l),
+    sd_head = sd(head_l),
+    r = cor(total_l, head_l)
+  )
+```
+
+###
+
+*Correlation*, which always takes values between $-1$ and $1$, describes the strength of the linear relationship between two variables. Across all 104 possums, `r` is `0.691`, showing a moderately strong positive linear association: possums longer than the `87.1` cm mean also tend to have heads longer than the `92.6` mm mean.
+
+### Exercise 3
+
+Replace the code in that chunk so that it fits a linear regression model predicting `head_l` from `total_l` in `possum` and prints a tidy table of its parameter estimates. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: least-squares-lines-residuals-and-correlation-3
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it fits a linear regression model predicting head_l from total_l in possum and prints a tidy table of its parameter estimates. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: least-squares-lines-residuals-and-correlation-3-answer
+#| echo: true
+lm(head_l ~ total_l, data = possum) |>
+  tidy()
+```
+
+###
+
+Fitting lines by eye is open to individual preference, so we choose the *least squares line* that minimizes the sum of squared residuals $e_1^2 + e_2^2 + \dots + e_n^2$, penalizing an error twice as large more than twice as heavily. The exact least squares estimates are $b_0 = 42.7$ mm and $b_1 = 0.573$ mm per cm (close to the chapter's eyeball line $\hat{y} = 41 + 0.59x$), satisfying $b_1 = (s_y / s_x) r$ and passing directly through $(\bar{x}, \bar{y}) = (87.1, 92.6)$.
+
+### Exercise 4
+
+Replace the code in that chunk so that it augments the `possum` linear model with fitted values and residuals, keeps `total_l`, `head_l`, `.fitted`, and `.resid`, and shows the 5 possums with the largest absolute residuals. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: least-squares-lines-residuals-and-correlation-4
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it augments the possum linear model with fitted values and residuals, keeps total_l, head_l, .fitted, and .resid, and shows the 5 possums with the largest absolute residuals. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: least-squares-lines-residuals-and-correlation-4-answer
+#| echo: true
+lm(head_l ~ total_l, data = possum) |>
+  augment() |>
+  select(total_l, head_l, .fitted, .resid) |>
+  slice_max(abs(.resid), n = 5)
+```
+
+###
+
+*Residuals* are the leftover variation in the data after accounting for the model fit, defined for each observation as $e_i = y_i - \hat{y}_i$. Observations above the line have positive residuals, such as the `85` cm possum whose `98.6` mm head exceeds its `91.4` mm prediction by `7.19` mm, whereas the `82` cm possum at `82.5` mm sits `-7.19` mm below its `89.7` mm prediction.
+
+### Exercise 5
+
+Replace the code in that chunk so that it draws a residual plot for the `possum` model with `total_l` on the x-axis, `.resid` on the y-axis, and a dashed horizontal reference line at `0`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: least-squares-lines-residuals-and-correlation-5
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it draws a residual plot for the possum model with total_l on the x-axis, .resid on the y-axis, and a dashed horizontal reference line at 0. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: least-squares-lines-residuals-and-correlation-5-answer
+#| echo: true
+#| fig-alt: "Scatterplot of residuals in millimeters against total length in centimeters for 104 brushtail possums, with a dashed horizontal reference line at 0. Residuals scatter randomly between roughly -7.2 mm and +7.4 mm across lengths from 75 cm to 96.5 cm with no curvature or funneling."
+lm(head_l ~ total_l, data = possum) |>
+  augment() |>
+  ggplot(aes(x = total_l, y = .resid)) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  geom_point()
+```
+
+###
+
+Creating a *residual plot* is like tipping the scatterplot over so the regression line is horizontal at zero, making leftover curvature or changing spread much easier to spot. Here the residuals scatter evenly between `-7.19` mm and `7.40` mm with no arch or fan shape, confirming that a straight line fits the possum measurements well.
+
+### Exercise 6
+
+Now examine family income and institutional financial aid at Elmhurst College. Replace the code in that chunk so that it prints `elmhurst`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: least-squares-lines-residuals-and-correlation-6
+#| echo: false
+learnr2::question(
+  "Now examine family income and institutional financial aid at Elmhurst College. Replace the code in that chunk so that it prints elmhurst. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: least-squares-lines-residuals-and-correlation-6-answer
+#| echo: true
+elmhurst
+```
+
+###
+
+`elmhurst` is a random sample of 50 students from the 2011 freshman class at Elmhurst College in Illinois, where `gift_aid` is financial aid that does not need to be paid back, as opposed to a loan. All three columns are stored in thousands of dollars, so row 1 represents \$92,922 of family income and \$21,720 of gift aid.
+
+### Exercise 7
+
+Replace the code in that chunk so that it computes `n`, the mean and standard deviation of `family_income` and `gift_aid`, the correlation `r`, `r_squared` ($r^2$), the slope `b1` from $(s_y / s_x) r$, and the intercept `b0` from $\bar{y} - b_1 \bar{x}$ in `elmhurst`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: least-squares-lines-residuals-and-correlation-7
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it computes n, the mean and standard deviation of family_income and gift_aid, the correlation r, r_squared (r^2), the slope b1 from (s_y / s_x) r, and the intercept b0 from y_bar - b1 * x_bar in elmhurst. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: least-squares-lines-residuals-and-correlation-7-answer
+#| echo: true
+elmhurst |>
+  summarize(
+    n = n(),
+    mean_inc = mean(family_income),
+    sd_inc = sd(family_income),
+    mean_aid = mean(gift_aid),
+    sd_aid = sd(gift_aid),
+    r = cor(family_income, gift_aid),
+    r_squared = r^2,
+    b1 = (sd_aid / sd_inc) * r,
+    b0 = mean_aid - b1 * mean_inc
+  )
+```
+
+###
+
+Applying the point-slope formula $y - \bar{y} = b_1 (x - \bar{x})$ with $s_x = 63.2$, $s_y = 5.46$, and $r = -0.499$ yields $b_1 = -0.0431$ and $b_0 = 24.3$ thousand dollars. The *R-squared* ($R^2$) of a linear model describes the proportion of variation in the response explained by the least squares line, here $(-0.499)^2 = 0.249$, or `24.9%`.
+
+### Exercise 8
+
+Replace the code in that chunk so that it fits a linear model predicting `gift_aid` from `family_income` in `elmhurst` and displays its tidy parameter table. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: least-squares-lines-residuals-and-correlation-8
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it fits a linear model predicting gift_aid from family_income in elmhurst and displays its tidy parameter table. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: least-squares-lines-residuals-and-correlation-8-answer
+#| echo: true
+lm(gift_aid ~ family_income, data = elmhurst) |>
+  tidy()
+```
+
+###
+
+The slope `estimate` of `-0.0431` means each additional \$1,000 of family income is associated with \$43.10 less freshman gift aid on average, while the intercept `24.3` predicts about \$24,300 of aid when `family_income` is \$0 (which occurs in this sample). Applying a model outside the realm of the original data is called *extrapolation*: plugging in \$1,000,000 of income (`family_income = 1000`) predicts roughly $-\$18,800$ in aid, even though Elmhurst never charges negative gift aid.
+
+### Exercise 9
+
+Replace the code in that chunk so that it augments the `elmhurst` model, keeps `family_income`, `gift_aid`, `.fitted`, and `.resid`, and shows the 5 freshmen with the largest absolute residuals. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: least-squares-lines-residuals-and-correlation-9
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it augments the elmhurst model, keeps family_income, gift_aid, .fitted, and .resid, and shows the 5 freshmen with the largest absolute residuals. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: least-squares-lines-residuals-and-correlation-9-answer
+#| echo: true
+lm(gift_aid ~ family_income, data = elmhurst) |>
+  augment() |>
+  select(family_income, gift_aid, .fitted, .resid) |>
+  slice_max(abs(.resid), n = 5)
+```
+
+###
+
+Because $R^2 = 0.249$ reduces the variance of `gift_aid` by only a quarter (from $29.8$ to $22.4$ in squared thousands of dollars), three-quarters of aid variation stems from academic scholarships and other non-income factors. The largest residual (`11.6`, or about \$11,600) belongs to a freshman with `73.6` thousand dollars of family income who received `32.7` thousand dollars in gift aid compared with the `21.1` thousand dollar prediction.
+
+### Exercise 10
+
+Replace the code in that chunk so that it plots `.resid` on the y-axis against `family_income` on the x-axis for the `elmhurst` linear model, with a dashed horizontal reference line at `0`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: least-squares-lines-residuals-and-correlation-10
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it plots .resid on the y-axis against family_income on the x-axis for the elmhurst linear model, with a dashed horizontal reference line at 0. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: least-squares-lines-residuals-and-correlation-10-answer
+#| echo: true
+#| fig-alt: "Scatterplot of gift aid residuals in thousands of dollars against family income in thousands of dollars for 50 Elmhurst College freshmen, with a dashed horizontal line at 0. Residuals form an even horizontal band between -10.1 and +11.6 across incomes from 0 to 272 thousand dollars."
+lm(gift_aid ~ family_income, data = elmhurst) |>
+  augment() |>
+  ggplot(aes(x = family_income, y = .resid)) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  geom_point()
+```
+
+###
+
+When fitting a least squares line, we check four conditions: *linearity*, *nearly normal residuals*, *constant variability*, and *independent observations* (unlike sequential *time series* data such as daily stock prices). All four hold here: the 50 freshmen were randomly sampled, and their residuals scatter symmetrically between `-10.1` and `11.6` thousand dollars without curvature or widening variance.
+
+### Exercise 11
+
+Replace the code in that chunk so that it makes a scatterplot of `gift_aid` on the y-axis against `family_income` on the x-axis in `elmhurst`, adding an unshaded straight linear trend line. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: least-squares-lines-residuals-and-correlation-11
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it makes a scatterplot of gift_aid on the y-axis against family_income on the x-axis in elmhurst, adding an unshaded straight linear trend line. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: least-squares-lines-residuals-and-correlation-11-answer
+#| echo: true
+#| fig-alt: "Scatterplot of gift_aid against family_income in thousands of dollars for 50 Elmhurst College freshmen with a downward-sloping least squares line. Aid falls from around 24 thousand dollars near zero income to roughly 13 thousand dollars near 270 thousand dollars of income, with broad vertical scatter around the line."
+elmhurst |>
+  ggplot(aes(x = family_income, y = gift_aid)) +
+  geom_point() +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE)
+```
+
+###
+
+Bare numbers like `100` and `20` hide the fact that both variables represent thousands of dollars, and the plot gives no visual cue for how far individual aid packages can sit from the trend line. Formatting both axes in full dollars and calling out the largest residual brings both the $-\$43$ per \$1,000 slope and the $R^2 = 0.249$ spread into focus.
+
+### Exercise 12
+
+Improve the `elmhurst` scatterplot. Highlight and label the freshman with the largest residual (linking that point vertically to its fitted value on the least squares line), keep the unshaded linear trend line, and format both axes in full dollars (scaling from thousands of dollars). Add a title, human-readable axis labels, a subtitle stating the slope and $R^2$ takeaway, and a caption naming the data source and sample size. Use a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: least-squares-lines-residuals-and-correlation-12
+#| echo: false
+learnr2::question(
+  "Improve the elmhurst scatterplot. Highlight and label the freshman with the largest residual (linking that point vertically to its fitted value on the least squares line), keep the unshaded linear trend line, and format both axes in full dollars (scaling from thousands of dollars). Add a title, human-readable axis labels, a subtitle stating the slope and R-squared takeaway, and a caption naming the data source and sample size. Use a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: least-squares-lines-residuals-and-correlation-12-answer
+#| echo: true
+#| fig-alt: "Scatterplot of freshman gift aid against family income formatted in full dollars for 50 Elmhurst College students, with a downward-sloping least squares line and a dashed red vertical residual segment highlighting the top grant recipient at 73,598 dollars of income and 32,720 dollars of aid. Average aid drops about 43 dollars per 1,000 dollars of family income from roughly 24,300 dollars at zero income to 12,600 dollars near 272,000 dollars, while wide vertical spread shows income explains 25 percent of aid variation."
+elmhurst_aug <- lm(gift_aid ~ family_income, data = elmhurst) |>
+  augment()
+top_resid <- elmhurst_aug |>
+  slice_max(abs(.resid), n = 1)
+
+elmhurst_aug |>
+  ggplot(aes(x = family_income, y = gift_aid)) +
+  geom_segment(
+    data = top_resid,
+    aes(xend = family_income, yend = .fitted),
+    linetype = "dashed",
+    color = "firebrick"
+  ) +
+  geom_point(alpha = 0.7) +
+  geom_point(data = top_resid, color = "firebrick", size = 3) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE) +
+  annotate(
+    "text",
+    x = top_resid$family_income + 6,
+    y = top_resid$gift_aid - 0.3,
+    label = "Largest residual: +$11,571",
+    hjust = 0,
+    size = 3.3,
+    color = "firebrick"
+  ) +
+  scale_x_continuous(labels = label_dollar(scale = 1000)) +
+  scale_y_continuous(labels = label_dollar(scale = 1000)) +
+  theme_minimal() +
+  labs(
+    title = "Freshman Gift Aid by Family Income at Elmhurst College",
+    subtitle = "Aid drops about $43 per $1,000 of income, yet income explains only 25% of aid variation",
+    x = "Family Income",
+    y = "Freshman Gift Aid",
+    caption = "Source: Chronicle of Higher Education, 2011 freshman sample (50 students)"
+  )
+```
+
+###
+
+While there is a clear negative association, we cannot conclude a causal connection from these data alone because `elmhurst` is an observational sample rather than a randomized experiment. Even if Elmhurst's financial-aid office explicitly weighs family income, the `+$11,571` residual illustrates how strongly merit awards move individual offers away from $\widehat{\text{Gift Aid}} = 24.3 - 0.0431 \cdot \text{Family Income}$.
+
+### Exercise 13
+
+Commit `analysis.qmd` with the message below, and push.
+
+```default
+Model Elmhurst gift aid with least squares regression
+```
+
+In the bash Terminal, run `git log --oneline -3`. CP/CR.
+
+```{r}
+#| label: least-squares-lines-residuals-and-correlation-13
+#| echo: false
+learnr2::question(
+  "Commit analysis.qmd with the message below, and push. Model Elmhurst gift aid with least squares regression In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+7c3a91e (HEAD -> main, origin/main) Model Elmhurst gift aid with least squares regression
+9be04d2 Initial commit
+```
+
+###
+
+Because the *least squares criterion* squares every vertical residual, being off by 4 units is penalized four times as heavily as being off by 2 units. That quadratic penalty makes $b_0$ and $b_1$ sensitive whenever a single unusual observation sits far from the rest of the data.
+
+## Outliers, leverage, and regression slope inference
+
+Outliers in regression are observations that fall far from the cloud of points, and their impact depends on where they sit horizontally as well as vertically. We first inspect eBay auctions for *Mario Kart* in `mariokart` and then test whether higher unemployment costs the president's party House seats across 31 US midterm elections in `midterms_house`.
+
+### Exercise 1
+
+Start a new chunk in `analysis.qmd` that selects `id`, `title`, `cond`, `n_bids`, `wheels`, and `total_pr` from `mariokart`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: outliers-leverage-and-regression-slope-inference-1
+#| echo: false
+learnr2::question(
+  "Start a new chunk in analysis.qmd that selects id, title, cond, n_bids, wheels, and total_pr from mariokart. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: outliers-leverage-and-regression-slope-inference-1-answer
+#| echo: true
+mariokart |>
+  select(id, title, cond, n_bids, wheels, total_pr)
+```
+
+###
+
+`mariokart` records 143 week-long October 2009 eBay auctions for *Mario Kart* on the Nintendo Wii, including game condition (`new` or `used`), bid count (`n_bids`), steering-wheel attachments (`wheels`), and total price (`total_pr`, final bid plus shipping). Typical single-game auctions closed between \$35 and \$75, such as \$51.55 in row 1 (`new`) and \$37.04 in row 2 (`used`).
+
+### Exercise 2
+
+Replace the code in that chunk so that it filters `mariokart` to auctions where `total_pr` exceeds `100` and selects `title`, `cond`, `n_bids`, `wheels`, and `total_pr`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: outliers-leverage-and-regression-slope-inference-2
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it filters mariokart to auctions where total_pr exceeds 100 and selects title, cond, n_bids, wheels, and total_pr. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: outliers-leverage-and-regression-slope-inference-2-answer
+#| echo: true
+mariokart |>
+  filter(total_pr > 100) |>
+  select(title, cond, n_bids, wheels, total_pr)
+```
+
+###
+
+It is tempting to remove outliers, and you should never do so without a very good substantive reason. Here the `title` column gives a clear reason: the `327.` dollar listing bundled an entire Nintendo Wii console and *Guitar Hero*, and the `118.` dollar listing bundled 10 Wii games rather than selling *Mario Kart* by itself.
+
+### Exercise 3
+
+Categorical variables with two levels also fit into linear regression via a `0`/`1` *indicator variable*. Replace the code in that chunk so that it relevels `cond` with `"used"` as the reference level, fits `total_pr ~ cond` both on all 143 auctions and on the 141 single-game auctions (`total_pr <= 100`), and binds the two tidy coefficient tables together with a `dataset` column. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: outliers-leverage-and-regression-slope-inference-3
+#| echo: false
+learnr2::question(
+  "Categorical variables with two levels also fit into linear regression via a 0/1 indicator variable. Replace the code in that chunk so that it relevels cond with \"used\" as the reference level, fits total_pr ~ cond both on all 143 auctions and on the 141 single-game auctions (total_pr <= 100), and binds the two tidy coefficient tables together with a dataset column. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: outliers-leverage-and-regression-slope-inference-3-answer
+#| echo: true
+mk_relevel <- mariokart |>
+  mutate(cond = fct_relevel(cond, "used"))
+
+bind_rows(
+  all_auctions = lm(total_pr ~ cond, data = mk_relevel) |> tidy(),
+  single_game = lm(total_pr ~ cond, data = filter(mk_relevel, total_pr <= 100)) |> tidy(),
+  .id = "dataset"
+)
+```
+
+###
+
+For a two-level categorical predictor, the estimated intercept is the mean response in the baseline category (`used`) and the estimated slope is the average change between the two categories (`condnew`). On single-game auctions, used games average `42.9` dollars and new games sell for `10.9` dollars more ($t = 8.66$, $p = 1.06 \times 10^{-14}$), whereas leaving the two used multi-item bundles in inflates the used mean to `47.1` dollars and masks the new-game premium (`6.62`, $p = 0.130$).
+
+### Exercise 4
+
+Now check how those two bundles affect a numerical predictor (`n_bids`). Replace the code in that chunk so that it fits `total_pr ~ n_bids` on all 143 auctions and on the 141 single-game auctions (`total_pr <= 100`) and binds the two tidy tables together with a `dataset` column. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: outliers-leverage-and-regression-slope-inference-4
+#| echo: false
+learnr2::question(
+  "Now check how those two bundles affect a numerical predictor (n_bids). Replace the code in that chunk so that it fits total_pr ~ n_bids on all 143 auctions and on the 141 single-game auctions (total_pr <= 100) and binds the two tidy tables together with a dataset column. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: outliers-leverage-and-regression-slope-inference-4-answer
+#| echo: true
+bind_rows(
+  all_auctions = lm(total_pr ~ n_bids, data = mariokart) |> tidy(),
+  single_game = lm(total_pr ~ n_bids, data = filter(mariokart, total_pr <= 100)) |> tidy(),
+  .id = "dataset"
+)
+```
+
+###
+
+Because the console and 10-game bundles drew 22 and 27 bids, they pull the `n_bids` slope up to `+0.558` dollars per bid across all 143 listings. Once multi-item bundles are excluded, the slope flips sign to `-0.124` dollars per bid ($p = 0.353$), showing no discernible relationship between bid count and single-game sale price.
+
+### Exercise 5
+
+Turn to US congressional elections and unemployment in `midterms_house`. Replace the code in that chunk so that it prints `midterms_house`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: outliers-leverage-and-regression-slope-inference-5
+#| echo: false
+learnr2::question(
+  "Turn to US congressional elections and unemployment in midterms_house. Replace the code in that chunk so that it prints midterms_house. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: outliers-leverage-and-regression-slope-inference-5-answer
+#| echo: true
+midterms_house
+```
+
+###
+
+House elections occurring halfway through a four-year presidential term are called *midterm elections*, and one political theory suggests that higher unemployment (`unemp`) leads to worse seat losses (`house_change`, in percent) for the president's `party`. Notice a date quirk in `midterms_house`: `year` records the odd-numbered year the newly elected Congress took office (`1899` to `2019`), one year after each November midterm election (`1898` to `2018`).
+
+### Exercise 6
+
+Identify the highest-leverage and most influential elections in `midterms_house`. Replace the code in that chunk so that it fits `house_change ~ unemp` across all 31 rows, augments the model with the original `midterms_house` columns, selects `year`, `potus`, `unemp`, `house_change`, `.fitted`, `.resid`, `.hat`, and `.cooksd`, and shows the top 5 rows by `.cooksd`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: outliers-leverage-and-regression-slope-inference-6
+#| echo: false
+learnr2::question(
+  "Identify the highest-leverage and most influential elections in midterms_house. Replace the code in that chunk so that it fits house_change ~ unemp across all 31 rows, augments the model with the original midterms_house columns, selects year, potus, unemp, house_change, .fitted, .resid, .hat, and .cooksd, and shows the top 5 rows by .cooksd. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: outliers-leverage-and-regression-slope-inference-6-answer
+#| echo: true
+lm(house_change ~ unemp, data = midterms_house) |>
+  augment(data = midterms_house) |>
+  select(year, potus, unemp, house_change, .fitted, .resid, .hat, .cooksd) |>
+  slice_max(.cooksd, n = 5)
+```
+
+###
+
+Points that fall horizontally away from the center of the cloud pull harder on the line, so we call them points with *high leverage* (`.hat`), and a high-leverage point that actually shifts the slope is an *influential point*. The 1934 midterm (`year` `1935`, Franklin Delano Roosevelt) had `21.3%` unemployment (`.hat = 0.483`) yet Democrats *gained* `+2.88%` in House seats (`.cooksd = 2.15`), whereas the 1938 midterm (`year` `1939`, `17.8%` unemployment, `-21.6%` seat change) also had high leverage (`0.292`) without bucking the downward pattern.
+
+### Exercise 7
+
+Test $H_0: \beta_1 = 0$ versus $H_A: \beta_1 \neq 0$ across all 31 midterms first. Replace the code in that chunk so that it fits `house_change ~ unemp` on all 31 rows of `midterms_house` and prints its tidy table with 95% confidence intervals (`conf.int = TRUE`). Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: outliers-leverage-and-regression-slope-inference-7
+#| echo: false
+learnr2::question(
+  "Test H_0: beta_1 = 0 versus H_A: beta_1 != 0 across all 31 midterms first. Replace the code in that chunk so that it fits house_change ~ unemp on all 31 rows of midterms_house and prints its tidy table with 95% confidence intervals (conf.int = TRUE). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: outliers-leverage-and-regression-slope-inference-7-answer
+#| echo: true
+lm(house_change ~ unemp, data = midterms_house) |>
+  tidy(conf.int = TRUE)
+```
+
+###
+
+Across all 31 elections, the estimated slope on `unemp` is slightly *positive* (`0.0511` percentage points per 1% unemployment, `std.error = 0.432`), giving $T = (0.0511 - 0) / 0.432 = 0.118$ and a two-sided p-value of `0.907`. FDR's 1934 New Deal gain at `21.3%` unemployment single-handedly pulls the right end of the least squares line upward enough to erase any negative trend.
+
+### Exercise 8
+
+Remove just the 1934 election (`year != 1935`) to see how much that single influential point controlled the fitted slope. Replace the code in that chunk so that it filters `midterms_house` to `year != 1935`, fits `house_change ~ unemp`, and prints the tidy table with 95% confidence intervals. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: outliers-leverage-and-regression-slope-inference-8
+#| echo: false
+learnr2::question(
+  "Remove just the 1934 election (year != 1935) to see how much that single influential point controlled the fitted slope. Replace the code in that chunk so that it filters midterms_house to year != 1935, fits house_change ~ unemp, and prints the tidy table with 95% confidence intervals. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: outliers-leverage-and-regression-slope-inference-8-answer
+#| echo: true
+midterms_house |>
+  filter(year != 1935) |>
+  lm(house_change ~ unemp, data = _) |>
+  tidy(conf.int = TRUE)
+```
+
+###
+
+Usually we say a point is influential if, had we fitted the line without it, the omitted point would sit unusually far from the new least squares line. Dropping `year` `1935` flips the slope from `+0.0511` to `-0.814` percentage points per 1% unemployment (`p.value = 0.151`), and that line would predict $-7.78 - 0.814 \times 21.3 = -25.1\%$ for 1934, nearly 28 percentage points below FDR's actual `+2.88%` gain.
+
+### Exercise 9
+
+Now reproduce the chapter's non-Depression regression by excluding both Great Depression elections (`unemp < 15`, which drops `1935` and `1939`). Replace the code in that chunk so that it filters `midterms_house` to `unemp < 15`, fits `house_change ~ unemp`, and prints the tidy table with 95% confidence intervals. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: outliers-leverage-and-regression-slope-inference-9
+#| echo: false
+learnr2::question(
+  "Now reproduce the chapter's non-Depression regression by excluding both Great Depression elections (unemp < 15, which drops 1935 and 1939). Replace the code in that chunk so that it filters midterms_house to unemp < 15, fits house_change ~ unemp, and prints the tidy table with 95% confidence intervals. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: outliers-leverage-and-regression-slope-inference-9-answer
+#| echo: true
+midterms_house |>
+  filter(unemp < 15) |>
+  lm(house_change ~ unemp, data = _) |>
+  tidy(conf.int = TRUE)
+```
+
+###
+
+Dropping the 1938 election (`year` `1939`, at `17.8%` unemployment and `-21.6%` seat change) barely moves the slope from `-0.814` to `-0.890` (`std.error = 0.835`), confirming that high leverage without a large residual does not twist the line. Unlike Elmhurst gift aid ($T = -3.98$, $p = 0.000229$), the 29 non-Depression midterms give $T = -1.07$ on $df = 27$ (`p.value = 0.296`) and a 95% $t$-interval $b_1 \pm t_{27}^{\star} SE_{b_1}$ of `[-2.60, 0.824]` that spans zero, so the data do not provide convincing evidence that unemployment predicts House losses outside the Great Depression.
+
+### Exercise 10
+
+Check that mathematical $t$-test by simulation under $H_0: \beta_1 = 0$. Replace the code in that chunk so that it sets the random seed to 1 with `set.seed(1)`, filters `midterms_house` to `unemp < 15`, permutes `house_change` 1,000 times to break any true link with `unemp`, and summarizes the simulated null standard deviation `perm_se` and two-sided p-value `perm_p` (the proportion of permuted slopes at least as extreme as the observed `-0.890` slope). Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: outliers-leverage-and-regression-slope-inference-10
+#| echo: false
+learnr2::question(
+  "Check that mathematical t-test by simulation under H_0: beta_1 = 0. Replace the code in that chunk so that it sets the random seed to 1 with set.seed(1), filters midterms_house to unemp < 15, permutes house_change 1,000 times to break any true link with unemp, and summarizes the simulated null standard deviation perm_se and two-sided p-value perm_p (the proportion of permuted slopes at least as extreme as the observed -0.890 slope). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: outliers-leverage-and-regression-slope-inference-10-answer
+#| echo: true
+set.seed(1)
+mid_nod <- filter(midterms_house, unemp < 15)
+obs_slope <- coef(lm(house_change ~ unemp, data = mid_nod))[["unemp"]]
+
+tibble(
+  perm_slope = replicate(1000, {
+    coef(lm(sample(house_change) ~ unemp, data = mid_nod))[["unemp"]]
+  })
+) |>
+  summarize(
+    obs_slope = obs_slope,
+    perm_se = sd(perm_slope),
+    perm_p = mean(abs(perm_slope) >= abs(obs_slope))
+  )
+```
+
+###
+
+Randomly shuffling `house_change` against `unemp` produces slopes with a null standard deviation of `0.843` and a two-sided tail proportion of `0.308`, closely matching the $t$-distribution's `0.835` standard error and `0.296` p-value. Even when unemployment has zero true relationship with midterm losses, slopes as steep as `-0.890` arise by chance in roughly three out of ten shuffles.
+
+### Exercise 11
+
+Make a rough scatterplot of all 31 elections in `midterms_house`. Replace the code in that chunk so that it plots `house_change` on the y-axis against `unemp` on the x-axis, colors the points by `party`, and adds an unshaded linear regression trend line across all 31 rows. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: outliers-leverage-and-regression-slope-inference-11
+#| echo: false
+learnr2::question(
+  "Make a rough scatterplot of all 31 elections in midterms_house. Replace the code in that chunk so that it plots house_change on the y-axis against unemp on the x-axis, colors the points by party, and adds an unshaded linear regression trend line across all 31 rows. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: outliers-leverage-and-regression-slope-inference-11-answer
+#| echo: true
+#| fig-alt: "Scatterplot of house_change against unemp for 31 US midterm elections colored by president's party, with a nearly flat linear trend line across all points. Twenty-nine elections sit between 3 percent and 12 percent unemployment, while two Great Depression elections sit far to the right at 17.8 percent and 21.3 percent unemployment."
+midterms_house |>
+  ggplot(aes(x = unemp, y = house_change)) +
+  geom_point(aes(color = party)) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, color = "gray30")
+```
+
+###
+
+Default **[ggplot2](https://ggplot2.tidyverse.org/)** colors assign coral-red to `Democrat` and teal-blue to `Republican` (reversing US political convention), and showing only the flat all-elections line hides how the 1934 Great Depression outlier tilts the fit. Overlaying both regression lines and labeling the 1934 and 1938 elections lets readers judge both the outlier's leverage and the remaining noise at a glance.
+
+### Exercise 12
+
+Improve the `midterms_house` scatterplot. Add a dashed horizontal line at 0% seat change, color `Democrat` in blue and `Republican` in red, overlay two unshaded linear trend lines distinguished by line type (one across all 31 midterms and one excluding the Great Depression `unemp < 15`), label the 1934 and 1938 Great Depression elections (`year - 1`), and format both axes with percent signs. Add a title, human-readable axis labels, a subtitle stating the main finding, and a caption naming the source and year span. Use a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: outliers-leverage-and-regression-slope-inference-12
+#| echo: false
+learnr2::question(
+  "Improve the midterms_house scatterplot. Add a dashed horizontal line at 0% seat change, color Democrat in blue and Republican in red, overlay two unshaded linear trend lines distinguished by line type (one across all 31 midterms and one excluding the Great Depression unemp < 15), label the 1934 and 1938 Great Depression elections (year - 1), and format both axes with percent signs. Add a title, human-readable axis labels, a subtitle stating the main finding, and a caption naming the source and year span. Use a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: outliers-leverage-and-regression-slope-inference-12-answer
+#| echo: true
+#| fig-alt: "Scatterplot of percent change in the president's party House seats against percent unemployment across 31 US midterm elections from 1898 to 2018, colored blue for Democrat and red for Republican, with a dashed line at 0 percent. A dotted trend line across all 31 midterms is nearly flat because the labeled 1934 Roosevelt point at 21.3 percent unemployment and +2.9 percent seat change pulls it upward, while a solid line excluding the 1934 and 1938 Great Depression elections slopes downward at -0.89 percentage points per 1 percent unemployment amid wide scatter."
+depression_pts <- midterms_house |>
+  filter(unemp >= 15) |>
+  mutate(election_label = paste0(year - 1, " (", word(potus, -1), ")"))
+
+midterms_house |>
+  ggplot(aes(x = unemp, y = house_change)) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "gray50") +
+  geom_point(aes(color = party), size = 2.4, alpha = 0.85) +
+  geom_smooth(
+    aes(linetype = "All 31 midterms"),
+    method = "lm",
+    formula = y ~ x,
+    se = FALSE,
+    color = "gray35",
+    linewidth = 0.8
+  ) +
+  geom_smooth(
+    data = filter(midterms_house, unemp < 15),
+    aes(linetype = "Excluding Great Depression (29)"),
+    method = "lm",
+    formula = y ~ x,
+    se = FALSE,
+    color = "black",
+    linewidth = 0.9
+  ) +
+  geom_text(
+    data = depression_pts,
+    aes(label = election_label),
+    nudge_y = c(2.4, -2.4),
+    hjust = 0.85,
+    size = 3.2
+  ) +
+  scale_color_manual(values = c(Democrat = "#1f77b4", Republican = "#d62728")) +
+  scale_linetype_manual(
+    values = c("All 31 midterms" = "dotted", "Excluding Great Depression (29)" = "solid")
+  ) +
+  scale_x_continuous(labels = label_percent(scale = 1, accuracy = 1)) +
+  scale_y_continuous(labels = label_percent(scale = 1, accuracy = 1)) +
+  theme_minimal() +
+  labs(
+    title = "President's Party House Seat Change by Unemployment Rate",
+    subtitle = "FDR's 1934 gain flattens the overall line, yet even non-Depression losses stay noisy (p = 0.30)",
+    x = "Unemployment Rate",
+    y = "Change in President's Party House Seats",
+    color = "President's Party",
+    linetype = "Least Squares Fit",
+    caption = "Source: US House midterm elections, 1898–2018 (31 elections)"
+  )
+```
+
+###
+
+Statistical software always reports point estimates, standard errors, and p-values without checking whether high-leverage outliers or model violations distort the fit. Showing both lines side by side respects both sides of the chapter's dilemma: excluding 1934 and 1938 reveals what happens in ordinary `3%` to `12%` unemployment eras ($b_1 = -0.890$, $p = 0.296$), while keeping them on the canvas preserves two historic elections rather than silently deleting inconvenient data.
+
+## Summary
+
+This tutorial covered [Chapter 8: Introduction to linear regression](https://github.com/OpenIntroStat/openintro-statistics/tree/master/ch_regr_simple_linear) from [*OpenIntro Statistics*](https://www.openintro.org/book/os/) (4th edition) by David Diez, Mine Çetinkaya-Rundel, and Christopher D Barr. You have learned how to fit and interpret a least squares regression line, evaluate residuals and correlation, diagnose high-leverage and influential outliers, and conduct t-based hypothesis tests and confidence intervals for a regression slope.
+
+For the field study behind `possum`, read Lindenmayer et al.'s 1995 [brushtail possum morphology paper](https://doi.org/10.1071/ZO9950449) in the *Australian Journal of Zoology*. For more on extracting tidy coefficient tables and observation-level leverage and residual diagnostics in R, read the **broom** package's [introduction to tidying models](https://broom.tidymodels.org/articles/broom.html).
+
+Many sentences in this tutorial come from the chapter, used under the book's [CC BY-SA 3.0 license](https://creativecommons.org/licenses/by-sa/3.0/).
+
+### Exercise 1
+
+Render one last time. Commit and push.
+
+Open your repo on GitHub, click `analysis.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render one last time. Commit and push. Open your repo on GitHub, click analysis.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+Your answer should look like `https://github.com/your-github-username/linear-regression/blob/main/analysis.qmd`.
+
+###
+
+Your page pairs a freshman financial-aid regression where family income explains a quarter of grant variation ($R^2 = 0.249$) with a historical midterm-election model showing how one high-leverage Great Depression election flips the least squares slope.
+
+### Exercise 2
+
+Publish your analysis to GitHub Pages. In a bash Terminal, run:
+
+```bash
+quarto publish gh-pages analysis.qmd
+```
+
+Paste the URL of your published page.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish your analysis to GitHub Pages. In a bash Terminal, run: quarto publish gh-pages analysis.qmd Paste the URL of your published page.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+Your answer should look like `https://your-github-username.github.io/linear-regression/`.
+
+###
+
+Simple linear regression estimates how one predictor relates to a numerical outcome when linearity, nearly normal residuals, constant variability, and independence hold. Chapter 9 extends this framework to multiple predictors, allowing condition, steering wheels, and stock photos in `mariokart` to enter a single regression equation together.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this
+  tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "linear-regression")
+```

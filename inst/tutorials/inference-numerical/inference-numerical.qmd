@@ -1,0 +1,1217 @@
+---
+title: "Inference for Numerical Data"
+subtitle: "One-sample, paired, and two-sample t-tests and power, and comparing many means with ANOVA."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 7
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(tidyverse)
+library(openintro)
+library(cherryblossom)
+library(broom)
+library(scales)
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Chapter 7: Inference for numerical data](https://github.com/OpenIntroStat/openintro-statistics/tree/master/ch_inference_for_means) from [*OpenIntro Statistics*](https://www.openintro.org/book/os/) (4th edition) by David Diez, Mine Çetinkaya-Rundel, and Christopher D Barr. You will learn how to construct confidence intervals and hypothesis tests for single, paired, and two-sample means using the t-distribution, how to plan clinical-trial sample sizes with power curves, and how to compare many group means simultaneously with analysis of variance (ANOVA) and Bonferroni-adjusted pairwise tests.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `inference-numerical`. If you are not, create one and then connect to it.
+
+Create a new file, `analysis.qmd`, with the title `"Inference for Numerical Data"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render analysis.qmd
+```
+
+Open `analysis.html` with Live Server (right-click it in the Explorer → **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `analysis_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named inference-numerical. If you are not, create one and then connect to it. Create a new file, analysis.qmd, with the title \"Inference for Numerical Data\" and your name as the author. In a bash Terminal, render it: quarto render analysis.qmd Open analysis.html with Live Server (right-click it in the Explorer → Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with analysis_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+analysis_files
+```
+
+###
+
+Statistical inference for numerical outcomes follows the same framework as inference for proportions: choose a point estimate or test statistic, identify its sampling distribution under verified conditions, and interpret the resulting interval or p-value. Replacing an unknown population standard deviation $\sigma$ with the sample standard deviation $s$ introduces two new distributions, the *t*-distribution and the *F* distribution.
+
+### Exercise 2
+
+Add a chunk to `analysis.qmd` that loads **[tidyverse](https://www.tidyverse.org/)**, **[openintro](https://openintrostat.github.io/openintro/)**, **[cherryblossom](https://github.com/OpenIntroStat/cherryblossom)**, **[broom](https://broom.tidymodels.org/)**, and **[scales](https://scales.r-lib.org/)**, with `#| message: false` so the startup messages stay out of the rendered page. Add `execute: echo: false` to the YAML header. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a chunk to analysis.qmd that loads tidyverse, openintro, cherryblossom, broom, and scales, with #| message: false so the startup messages stay out of the rendered page. Add execute: echo: false to the YAML header. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+#| message: false
+library(tidyverse)
+library(openintro)
+library(cherryblossom)
+library(broom)
+library(scales)
+```
+
+###
+
+**cherryblossom** provides complete race records from Washington, DC's annual Cherry Blossom Run (`run17`), while **openintro** supplies the chapter's paired UCLA textbook prices (`ucla_textbooks_f18`), sheep cardiac stem-cell experiment (`stem_cell`), and 2018 Major League Baseball batting records (`mlb_players_18`). **broom** formats hypothesis tests and models as tidy tables, and **scales** formats dollars, commas, and percentages on plots.
+
+## One-sample, paired, and two-sample t-inference
+
+When the population standard deviation $\sigma$ is unknown, estimating the standard error of a sample mean with $s / \sqrt{n}$ adds extra uncertainty in small samples. The *t*-distribution corrects for that uncertainty across single means, paired differences, and differences between two independent means.
+
+### Exercise 1
+
+Add a chunk to `analysis.qmd` that filters `run17` to `"10 Mile"` finishers with non-missing `net_sec` and summarizes the runner count `n`, the mean race time in minutes `mean_min` (`net_sec / 60`), and the standard deviation in minutes `sd_min`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: one-sample-paired-and-two-sample-t-inference-1
+#| echo: false
+learnr2::question(
+  "Add a chunk to analysis.qmd that filters run17 to \"10 Mile\" finishers with non-missing net_sec and summarizes the runner count n, the mean race time in minutes mean_min (net_sec / 60), and the standard deviation in minutes sd_min. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: one-sample-paired-and-two-sample-t-inference-1-answer
+#| echo: true
+run17 |>
+  filter(event == "10 Mile", !is.na(net_sec)) |>
+  summarize(
+    n = n(),
+    mean_min = mean(net_sec / 60),
+    sd_min = sd(net_sec / 60)
+  )
+```
+
+###
+
+By the *Central Limit Theorem* for the sample mean, when we collect a sufficiently large sample of $n$ independent observations from a population with mean $\mu$ and standard deviation $\sigma$, the sampling distribution of $\bar{x}$ is nearly normal with mean $\mu$ and standard error $\sigma / \sqrt{n}$. Across all 17,442 finishers in the 2017 Cherry Blossom 10-mile race, the true population mean is 97.8 minutes with standard deviation 16.9 minutes, slower than the 2006 race mean of 93.29 minutes.
+
+### Exercise 2
+
+In real studies we observe one sample and plug $s$ in for $\sigma$. Replace the code in that chunk so that it sets the random seed to `1`, draws 5,000 random samples of size 10 from the 2017 10-mile finish times in minutes, computes each sample's *T*-score $(\bar{x} - \mu) / (s / \sqrt{10})$ around the true 2017 field mean, and summarizes the simulated proportion with $|T| > 2$ alongside the exact two-tail probability beyond 2 under a *t*-distribution with 9 degrees of freedom and under a standard normal distribution. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: one-sample-paired-and-two-sample-t-inference-2
+#| echo: false
+learnr2::question(
+  "In real studies we observe one sample and plug s in for sigma. Replace the code in that chunk so that it sets the random seed to 1, draws 5,000 random samples of size 10 from the 2017 10-mile finish times in minutes, computes each sample's T-score (x_bar - mu) / (s / sqrt(10)) around the true 2017 field mean, and summarizes the simulated proportion with |T| > 2 alongside the exact two-tail probability beyond 2 under a t-distribution with 9 degrees of freedom and under a standard normal distribution. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: one-sample-paired-and-two-sample-t-inference-2-answer
+#| echo: true
+set.seed(1)
+run10_times <- run17 |>
+  filter(event == "10 Mile", !is.na(net_sec)) |>
+  pull(net_sec) / 60
+
+mu_2017 <- mean(run10_times)
+
+tibble(rep = 1:5000) |>
+  mutate(
+    t_stat = map_dbl(rep, \(i) {
+      x <- sample(run10_times, size = 10)
+      (mean(x) - mu_2017) / (sd(x) / sqrt(10))
+    })
+  ) |>
+  summarize(
+    sim_beyond_2 = mean(abs(t_stat) > 2),
+    t_df9_beyond_2 = 2 * pt(-2, df = 9),
+    normal_beyond_2 = 2 * pnorm(-2)
+  )
+```
+
+###
+
+A *t-distribution* is bell-shaped and centered at zero with a single parameter called *degrees of freedom* ($df = n - 1$), and its thicker tails resolve the extra variability of using $s$ in place of $\sigma$. Across 5,000 samples of 10 runners, 7.34% of simulated *T*-scores fall beyond $\pm 2$, closely matching the $df = 9$ *t*-distribution's 7.66% rather than the normal model's 4.55%.
+
+### Exercise 3
+
+Now test the chapter's question — whether 2017 runners differed from the 2006 average of 93.29 minutes — using a sample of 100 runners. Replace the code in that chunk so that it sets the random seed to `1`, draws a simple random sample of 100 finishers from the 2017 10-mile field, converts `net_sec` to minutes, runs a two-sided one-sample *t*-test against a null mean of `93.29`, and selects `estimate`, `statistic`, `p.value`, `parameter`, `conf.low`, and `conf.high` from the tidy result. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: one-sample-paired-and-two-sample-t-inference-3
+#| echo: false
+learnr2::question(
+  "Now test the chapter's question — whether 2017 runners differed from the 2006 average of 93.29 minutes — using a sample of 100 runners. Replace the code in that chunk so that it sets the random seed to 1, draws a simple random sample of 100 finishers from the 2017 10-mile field, converts net_sec to minutes, runs a two-sided one-sample t-test against a null mean of 93.29, and selects estimate, statistic, p.value, parameter, conf.low, and conf.high from the tidy result. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: one-sample-paired-and-two-sample-t-inference-3-answer
+#| echo: true
+set.seed(1)
+run17 |>
+  filter(event == "10 Mile", !is.na(net_sec)) |>
+  slice_sample(n = 100) |>
+  mutate(time_min = net_sec / 60) |>
+  pull(time_min) |>
+  t.test(mu = 93.29) |>
+  tidy() |>
+  select(estimate, statistic, p.value, parameter, conf.low, conf.high)
+```
+
+###
+
+When $n \geq 30$ independent observations contain no particularly extreme outliers, $\bar{x} \pm t^{\star}_{df} \times (s / \sqrt{n})$ gives a valid confidence interval and $T = (\bar{x} - \mu_0) / SE$ follows a *t*-distribution on $df = n - 1$. Our 100-runner sample averages 98.8 minutes ($T = 3.31$ on $df = 99$, $p = 0.00131$), rejecting the 2006 mean of 93.29 minutes while its 95% confidence interval (95.5 to 102 minutes) captures the true 2017 field mean of 97.8 minutes.
+
+### Exercise 4
+
+Turn from one mean to a difference of two independent means in `stem_cell`, where sheep that suffered a heart attack were randomly assigned to embryonic stem cells (`"esc"`) or control (`"ctrl"`). Replace the code in that chunk so that it computes `change` (`after - before`) in heart pumping capacity and summarizes the sheep count `n`, `mean_change`, `sd_change`, `min_change`, and `max_change` for each level of `trmt`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: one-sample-paired-and-two-sample-t-inference-4
+#| echo: false
+learnr2::question(
+  "Turn from one mean to a difference of two independent means in stem_cell, where sheep that suffered a heart attack were randomly assigned to embryonic stem cells (\"esc\") or control (\"ctrl\"). Replace the code in that chunk so that it computes change (after - before) in heart pumping capacity and summarizes the sheep count n, mean_change, sd_change, min_change, and max_change for each level of trmt. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: one-sample-paired-and-two-sample-t-inference-4-answer
+#| echo: true
+stem_cell |>
+  mutate(change = after - before) |>
+  summarize(
+    n = n(),
+    mean_change = mean(change),
+    sd_change = sd(change),
+    min_change = min(change),
+    max_change = max(change),
+    .by = trmt
+  )
+```
+
+###
+
+Modeling $\bar{x}_1 - \bar{x}_2$ with a *t*-distribution requires *extended independence* (observations independent within and between groups, as in a randomized experiment) and no clear outliers in either group when $n < 30$. Across 9 sheep per group, pumping capacity fell by 4.33 percentage points on average in `ctrl` ($s = 2.76$, range -8 to 0.25) and rose by 3.5 percentage points in `esc` ($s = 5.17$, range -2.75 to 14.2), with no extreme outliers in either small group.
+
+### Exercise 5
+
+Replace the code in that chunk so that it orders `trmt` with `"esc"` before `"ctrl"`, runs a two-sided Welch two-sample *t*-test comparing `change` across `trmt`, and selects `estimate`, `estimate1`, `estimate2`, `statistic`, `p.value`, `parameter`, `conf.low`, and `conf.high` from the tidy result. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: one-sample-paired-and-two-sample-t-inference-5
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it orders trmt with \"esc\" before \"ctrl\", runs a two-sided Welch two-sample t-test comparing change across trmt, and selects estimate, estimate1, estimate2, statistic, p.value, parameter, conf.low, and conf.high from the tidy result. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: one-sample-paired-and-two-sample-t-inference-5-answer
+#| echo: true
+stem_cell |>
+  mutate(
+    trmt = fct_relevel(trmt, "esc", "ctrl"),
+    change = after - before
+  ) |>
+  t.test(change ~ trmt, data = _) |>
+  tidy() |>
+  select(estimate, estimate1, estimate2, statistic, p.value, parameter, conf.low, conf.high)
+```
+
+###
+
+For two independent means, the standard error is $\sqrt{s_1^2 / n_1 + s_2^2 / n_2}$ (1.95 percentage points here), and only when strong background evidence justifies equal population variances would one use a *pooled standard deviation*. Welch's *t*-test gives a 7.83-point improvement ($T = 4.01$ on $df = 12.2$, $p = 0.00168$), and we are 95% confident embryonic stem cells improve sheep heart pumping capacity by 3.58 to 12.1 percentage points.
+
+### Exercise 6
+
+Before running an expensive clinical trial, researchers calculate the sample size needed to detect a practically important difference, such as the chapter's blood-pressure trial where patient changes have standard deviation 12 mmHg. Replace the code in that chunk so that it calculates the two-sided two-sample *t*-test power at the 0.05 significance level for a within-group standard deviation of 12 mmHg across `n_per_group` values of `50`, `100`, `253`, and `500` and minimum effect sizes of `2`, `3`, and `5` mmHg, reshaped with one column per effect size (`delta_2`, `delta_3`, `delta_5`). Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: one-sample-paired-and-two-sample-t-inference-6
+#| echo: false
+learnr2::question(
+  "Before running an expensive clinical trial, researchers calculate the sample size needed to detect a practically important difference, such as the chapter's blood-pressure trial where patient changes have standard deviation 12 mmHg. Replace the code in that chunk so that it calculates the two-sided two-sample t-test power at the 0.05 significance level for a within-group standard deviation of 12 mmHg across n_per_group values of 50, 100, 253, and 500 and minimum effect sizes of 2, 3, and 5 mmHg, reshaped with one column per effect size (delta_2, delta_3, delta_5). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: one-sample-paired-and-two-sample-t-inference-6-answer
+#| echo: true
+expand_grid(
+  delta = c(2, 3, 5),
+  n_per_group = c(50, 100, 253, 500)
+) |>
+  mutate(
+    power = map2_dbl(
+      n_per_group, delta,
+      \(n, d) power.t.test(n = n, delta = d, sd = 12, sig.level = 0.05)$power
+    )
+  ) |>
+  pivot_wider(names_from = delta, values_from = power, names_prefix = "delta_")
+```
+
+###
+
+The probability of rejecting the null hypothesis when a real effect of a given *effect size* exists is called *power*, and researchers commonly target 80% or 90% power to balance detecting meaningful effects against patient risk and cost. For a 3 mmHg drop (`delta_3`), 100 patients per group yields only 0.420 (42.0%) power, whereas 253 patients per group reaches 0.801 (80.1%) power.
+
+### Exercise 7
+
+Replace the code in that chunk with a line plot of two-sided two-sample *t*-test power (assuming standard deviation 12 mmHg and significance level 0.05) on the y-axis against `n_per_group` from 20 to 1,000 (by steps of 10, shown on a log-10 x-axis) on the x-axis, with a separate colored curve for effect sizes of `2`, `3`, and `5` mmHg and a dashed horizontal reference line at 80% power. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: one-sample-paired-and-two-sample-t-inference-7
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with a line plot of two-sided two-sample t-test power (assuming standard deviation 12 mmHg and significance level 0.05) on the y-axis against n_per_group from 20 to 1,000 (by steps of 10, shown on a log-10 x-axis) on the x-axis, with a separate colored curve for effect sizes of 2, 3, and 5 mmHg and a dashed horizontal reference line at 80% power. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: one-sample-paired-and-two-sample-t-inference-7-answer
+#| echo: true
+#| fig-alt: "Line chart of statistical power from 0% to 100% against sample size per group from 20 to 1,000 on a logarithmic horizontal scale, showing three upward S-shaped curves for effect sizes of 2 mmHg, 3 mmHg, and 5 mmHg and a dashed horizontal line at 80% power. The 5 mmHg curve crosses 80% just below 100 patients per group, the 3 mmHg curve crosses near 250 patients, and the 2 mmHg curve crosses between 500 and 600 patients."
+expand_grid(
+  delta = c(2, 3, 5),
+  n_per_group = seq(20, 1000, by = 10)
+) |>
+  mutate(
+    power = map2_dbl(
+      n_per_group, delta,
+      \(n, d) power.t.test(n = n, delta = d, sd = 12, sig.level = 0.05)$power
+    ),
+    effect = paste0(delta, " mmHg")
+  ) |>
+  ggplot(aes(x = n_per_group, y = power, color = effect)) +
+  geom_hline(yintercept = 0.80, linetype = "dashed", color = "gray50") +
+  geom_line(linewidth = 1) +
+  scale_x_log10(labels = label_comma()) +
+  scale_y_continuous(labels = label_percent())
+```
+
+###
+
+Under the normal approximation for $\alpha = 0.05$ and 80% power, the centers of the null and alternative distributions must sit $1.96 + 0.84 = 2.8$ standard errors apart, so halving the target effect size quadruples the required sample size. Enrolling more than about 350 patients per arm adds little power for a 3 mmHg effect, whereas detecting a 2 mmHg drop requires roughly 566 patients per arm.
+
+### Exercise 8
+
+Another powerful way to shrink standard errors without adding subjects is *pairing* observations, as in `ucla_textbooks_f18` from 201 sampled Fall 2018 UCLA courses. Replace the code in that chunk so that it drops courses missing either `bookstore_new` or `amazon_new`, computes `price_diff` as `bookstore_new - amazon_new`, and selects `subject`, `course_num`, `bookstore_new`, `amazon_new`, and `price_diff`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: one-sample-paired-and-two-sample-t-inference-8
+#| echo: false
+learnr2::question(
+  "Another powerful way to shrink standard errors without adding subjects is pairing observations, as in ucla_textbooks_f18 from 201 sampled Fall 2018 UCLA courses. Replace the code in that chunk so that it drops courses missing either bookstore_new or amazon_new, computes price_diff as bookstore_new - amazon_new, and selects subject, course_num, bookstore_new, amazon_new, and price_diff. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: one-sample-paired-and-two-sample-t-inference-8-answer
+#| echo: true
+ucla_textbooks_f18 |>
+  drop_na(bookstore_new, amazon_new) |>
+  mutate(price_diff = bookstore_new - amazon_new) |>
+  select(subject, course_num, bookstore_new, amazon_new, price_diff)
+```
+
+###
+
+Two sets of observations are *paired* if each observation in one set has a special correspondence or connection with exactly one observation in the other data set. Among the 68 UCLA courses whose required textbook had a new price at both retailers, subtracting in a consistent order (`bookstore_new - amazon_new`) yields +\$0.52 for `American Indian Studies` `M10` and -\$12.20 for `Dance` `10`.
+
+### Exercise 9
+
+Replace the code in that chunk so that it reshapes `bookstore_new`, `amazon_new`, and `price_diff` for those 68 courses into a three-row summary table reporting `n`, `mean`, `sd`, `min`, and `max` for each `measure`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: one-sample-paired-and-two-sample-t-inference-9
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it reshapes bookstore_new, amazon_new, and price_diff for those 68 courses into a three-row summary table reporting n, mean, sd, min, and max for each measure. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: one-sample-paired-and-two-sample-t-inference-9-answer
+#| echo: true
+ucla_textbooks_f18 |>
+  drop_na(bookstore_new, amazon_new) |>
+  mutate(price_diff = bookstore_new - amazon_new) |>
+  select(bookstore_new, amazon_new, price_diff) |>
+  pivot_longer(everything(), names_to = "measure", values_to = "dollars") |>
+  summarize(
+    n = n(),
+    mean = mean(dollars),
+    sd = sd(dollars),
+    min = min(dollars),
+    max = max(dollars),
+    .by = measure
+  )
+```
+
+###
+
+Individual textbook prices span from \$6.97 paperbacks to \$229 STEM texts, giving huge cross-course standard deviations of \$57.0 at the UCLA Bookstore and \$53.9 on Amazon. Pairing each book against itself cancels out course-to-course price variation, shrinking the standard deviation of `price_diff` more than fourfold to \$13.4 around a mean difference of \$3.58.
+
+### Exercise 10
+
+See directly what happens if an analyst ignores the pairing. Replace the code in that chunk so that it runs both a paired *t*-test and an unpaired two-sample *t*-test comparing `bookstore_new` and `amazon_new` on those 68 courses, stacks the two tidy outputs with a `test` column (`"paired"` and `"unpaired"`), and selects `test`, `estimate`, `statistic`, `p.value`, `parameter`, `conf.low`, and `conf.high`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: one-sample-paired-and-two-sample-t-inference-10
+#| echo: false
+learnr2::question(
+  "See directly what happens if an analyst ignores the pairing. Replace the code in that chunk so that it runs both a paired t-test and an unpaired two-sample t-test comparing bookstore_new and amazon_new on those 68 courses, stacks the two tidy outputs with a test column (\"paired\" and \"unpaired\"), and selects test, estimate, statistic, p.value, parameter, conf.low, and conf.high. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: one-sample-paired-and-two-sample-t-inference-10-answer
+#| echo: true
+ucla_paired <- ucla_textbooks_f18 |>
+  drop_na(bookstore_new, amazon_new)
+
+bind_rows(
+  paired = tidy(t.test(ucla_paired$bookstore_new, ucla_paired$amazon_new, paired = TRUE)),
+  unpaired = tidy(t.test(ucla_paired$bookstore_new, ucla_paired$amazon_new, paired = FALSE)),
+  .id = "test"
+) |>
+  select(test, estimate, statistic, p.value, parameter, conf.low, conf.high)
+```
+
+###
+
+To analyze paired data, we analyze the differences using the exact same one-sample *t*-distribution procedures on $df = n_{\text{diff}} - 1$. Both tests share the \$3.58 point estimate, yet the unpaired test fails completely ($T = 0.376$, $p = 0.707$, interval -\$15.2 to \$22.4) while the paired test rejects equal mean prices ($T = 2.20$ on $df = 67$, $p = 0.0312$) and estimates the UCLA Bookstore charges \$0.33 to \$6.83 more on average.
+
+### Exercise 11
+
+Replace the code in that chunk with a scatterplot of `bookstore_new` on the y-axis against `amazon_new` on the x-axis for the 68 paired courses, including a dashed diagonal reference line with slope 1 and intercept 0 where both retailers charge the exact same price. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: one-sample-paired-and-two-sample-t-inference-11
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with a scatterplot of bookstore_new on the y-axis against amazon_new on the x-axis for the 68 paired courses, including a dashed diagonal reference line with slope 1 and intercept 0 where both retailers charge the exact same price. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: one-sample-paired-and-two-sample-t-inference-11-answer
+#| echo: true
+#| fig-alt: "Scatterplot of UCLA Bookstore new price against Amazon new price for 68 textbooks from under 10 dollars to nearly 230 dollars, with a dashed 45-degree equal-price line. Nearly all points hug the diagonal closely across the entire price range, with more points sitting slightly above the line than below and a few books sitting 30 to 75 dollars above it."
+ucla_textbooks_f18 |>
+  drop_na(bookstore_new, amazon_new) |>
+  ggplot(aes(x = amazon_new, y = bookstore_new)) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed") +
+  geom_point()
+```
+
+###
+
+Every book hugs the 45-degree equal-price line from under \$10 to \$229, visually explaining why unpaired distributions overlap almost completely while paired differences stay tight. Most books sit within a few dollars of the line, while a handful of titles sit \$30 to \$75.20 above it because the UCLA Bookstore charged substantially more than Amazon.
+
+### Exercise 12
+
+Improve the scatterplot. Color the points by whether the UCLA Bookstore charged more (`"Bookstore Higher"`) or Amazon charged at least as much (`"Amazon Higher or Equal"`), format both axes in dollars, and add a Title Case title, human-readable axis and legend labels, a subtitle stating the paired finding, and a caption naming the Fall 2018 UCLA sample and 68 courses. Use a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: one-sample-paired-and-two-sample-t-inference-12
+#| echo: false
+learnr2::question(
+  "Improve the scatterplot. Color the points by whether the UCLA Bookstore charged more (\"Bookstore Higher\") or Amazon charged at least as much (\"Amazon Higher or Equal\"), format both axes in dollars, and add a Title Case title, human-readable axis and legend labels, a subtitle stating the paired finding, and a caption naming the Fall 2018 UCLA sample and 68 courses. Use a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: one-sample-paired-and-two-sample-t-inference-12-answer
+#| echo: true
+#| fig-alt: "Scatterplot of UCLA Bookstore new price against Amazon new price in dollars for 68 Fall 2018 UCLA textbooks, colored by whether the bookstore was higher or Amazon was higher or equal, with a dashed equal-price diagonal. Forty-one of 68 textbooks sit above the equal-price line, giving a paired mean premium of $3.58 at the UCLA Bookstore (p = 0.031)."
+ucla_textbooks_f18 |>
+  drop_na(bookstore_new, amazon_new) |>
+  mutate(
+    higher_store = if_else(
+      bookstore_new > amazon_new,
+      "Bookstore Higher",
+      "Amazon Higher or Equal"
+    )
+  ) |>
+  ggplot(aes(x = amazon_new, y = bookstore_new, color = higher_store)) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = "gray50") +
+  geom_point(alpha = 0.8, size = 2) +
+  scale_x_continuous(labels = label_dollar()) +
+  scale_y_continuous(labels = label_dollar()) +
+  theme_minimal() +
+  labs(
+    title = "New Textbook Prices at the UCLA Bookstore Versus Amazon",
+    subtitle = "Pairing by textbook removes cross-course spread and reveals a $3.58 bookstore premium (p = 0.031)",
+    x = "Amazon New Price",
+    y = "UCLA Bookstore New Price",
+    color = "Price Comparison",
+    caption = "Source: UCLA courses, Fall 2018 (68 required textbooks)"
+  )
+```
+
+###
+
+The UCLA Bookstore charged more on 41 of the 68 books while Amazon charged more on 26 (with 1 tie), so students should still compare prices book by book rather than assuming Amazon is always cheaper. Also audit how pairs were sampled: 9 ISBNs appear twice across cross-listed or sequenced courses, a subtle departure from strict between-pair independence.
+
+### Exercise 13
+
+Commit `analysis.qmd` with the message below, and push.
+
+```default
+Analyze t-tests and paired textbook prices
+```
+
+In the bash Terminal, run `git log --oneline -3`. CP/CR.
+
+```{r}
+#| label: one-sample-paired-and-two-sample-t-inference-13
+#| echo: false
+learnr2::question(
+  "Commit analysis.qmd with the message below, and push. Analyze t-tests and paired textbook prices In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+8c4e1b2 (HEAD -> main, origin/main) Analyze t-tests and paired textbook prices
+9be04d2 Initial commit
+```
+
+###
+
+Every *t*-inference procedure in this section shared one structure: verify independence and outlier conditions, standardize the point estimate by its sample standard error, and evaluate tail areas on a *t*-distribution. When we compare three or more groups at once, running separate *t*-tests on every pair inflates false positives, calling for a single holistic test first.
+
+## Comparing many means with ANOVA and multiple comparisons
+
+Testing many group means two at a time makes it likely that we will eventually find a difference just by chance, even when the population means are identical. *Analysis of variance* (*ANOVA*) tests all group means simultaneously with a single *F* statistic before we follow up with adjusted pairwise comparisons.
+
+### Exercise 1
+
+Start a new chunk in `analysis.qmd` that selects `name`, `team`, `position`, `AB`, `H`, `HR`, `AVG`, and `OBP` from `mlb_players_18`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: comparing-many-means-with-anova-and-multiple-comparisons-1
+#| echo: false
+learnr2::question(
+  "Start a new chunk in analysis.qmd that selects name, team, position, AB, H, HR, AVG, and OBP from mlb_players_18. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: comparing-many-means-with-anova-and-multiple-comparisons-1-answer
+#| echo: true
+mlb_players_18 |>
+  select(name, team, position, AB, H, HR, AVG, OBP)
+```
+
+###
+
+`mlb_players_18` records all 1,270 Major League Baseball batters from the 2018 season, sorted so players with 1 or 2 at-bats (`AB`) and a perfect `1.000` on-base percentage (`OBP`) appear first. Almost all of those tiny-sample rows are pitchers (`"P"`), whose season `OBP` values reflect one lucky plate appearance rather than regular batting skill.
+
+### Exercise 2
+
+Filter out small-sample noise as Chapter 7 does. Replace the code in that chunk so that it filters `mlb_players_18` to players with `AB >= 100` and counts players by `position`, sorted from largest to smallest. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: comparing-many-means-with-anova-and-multiple-comparisons-2
+#| echo: false
+learnr2::question(
+  "Filter out small-sample noise as Chapter 7 does. Replace the code in that chunk so that it filters mlb_players_18 to players with AB >= 100 and counts players by position, sorted from largest to smallest. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: comparing-many-means-with-anova-and-multiple-comparisons-2-answer
+#| echo: true
+mlb_players_18 |>
+  filter(AB >= 100) |>
+  count(position, sort = TRUE)
+```
+
+###
+
+Requiring at least 100 at-bats removes 641 of the 642 pitchers, leaving only two-way star Shohei Ohtani at `"P"`, 6 designated hitters at `"DH"`, and 429 regular fielders across eight defensive positions (`C` with 64 down to `SS` with 43). ANOVA tests the null hypothesis $H_0: \mu_1 = \mu_2 = \cdots = \mu_k$ against the alternative $H_A$ that at least one group mean differs.
+
+### Exercise 3
+
+Reproduce Chapter 7's three fielding groups first. Replace the code in that chunk so that it filters `mlb_players_18` to `AB >= 100` excluding `"P"` and `"DH"`, groups `LF`, `CF`, and `RF` into `"OF"`, `1B`, `2B`, `3B`, and `SS` into `"IF"`, and `C` into `"C"` as `pos_group`, and summarizes `n`, `mean_obp`, `sd_obp`, `min_obp`, and `max_obp` by `pos_group`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: comparing-many-means-with-anova-and-multiple-comparisons-3
+#| echo: false
+learnr2::question(
+  "Reproduce Chapter 7's three fielding groups first. Replace the code in that chunk so that it filters mlb_players_18 to AB >= 100 excluding \"P\" and \"DH\", groups LF, CF, and RF into \"OF\", 1B, 2B, 3B, and SS into \"IF\", and C into \"C\" as pos_group, and summarizes n, mean_obp, sd_obp, min_obp, and max_obp by pos_group. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: comparing-many-means-with-anova-and-multiple-comparisons-3-answer
+#| echo: true
+mlb_players_18 |>
+  filter(AB >= 100, !position %in% c("P", "DH")) |>
+  mutate(
+    pos_group = case_when(
+      position %in% c("LF", "CF", "RF") ~ "OF",
+      position %in% c("1B", "2B", "3B", "SS") ~ "IF",
+      position == "C" ~ "C"
+    )
+  ) |>
+  summarize(
+    n = n(),
+    mean_obp = mean(OBP),
+    sd_obp = sd(OBP),
+    min_obp = min(OBP),
+    max_obp = max(OBP),
+    .by = pos_group
+  )
+```
+
+###
+
+Performing ANOVA requires three conditions: independent observations within and across groups, nearly normal data within each group, and approximately *constant variance* across groups. Outfielders (`n = 160`, mean `0.320`) and infielders (`n = 205`, mean `0.318`) get on base more often than catchers (`n = 64`, mean `0.302`), while group standard deviations stay nearly identical (`0.0379` to `0.0426`).
+
+### Exercise 4
+
+Replace the code in that chunk so that it fits a one-way ANOVA model of `OBP` by `pos_group` on those 429 fielders (`OF`, `IF`, `C` with `AB >= 100`) and formats the ANOVA table as a tidy tibble. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: comparing-many-means-with-anova-and-multiple-comparisons-4
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it fits a one-way ANOVA model of OBP by pos_group on those 429 fielders (OF, IF, C with AB >= 100) and formats the ANOVA table as a tidy tibble. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: comparing-many-means-with-anova-and-multiple-comparisons-4-answer
+#| echo: true
+mlb_players_18 |>
+  filter(AB >= 100, !position %in% c("P", "DH")) |>
+  mutate(
+    pos_group = case_when(
+      position %in% c("LF", "CF", "RF") ~ "OF",
+      position %in% c("1B", "2B", "3B", "SS") ~ "IF",
+      position == "C" ~ "C"
+    )
+  ) |>
+  aov(OBP ~ pos_group, data = _) |>
+  tidy()
+```
+
+###
+
+ANOVA measures between-group variability with the *mean square between groups* ($MSG = 0.00803$ on $df_G = k - 1 = 2$) and benchmarks it against within-group variability via the *mean square error* ($MSE = 0.00158$ on $df_E = n - k = 426$). Their ratio gives the *F* statistic $F = MSG / MSE = 5.08$, whose upper-tail p-value of `0.00662` on $F_{2, 426}$ provides strong evidence that mean `OBP` varies by fielding position.
+
+### Exercise 5
+
+Check the mathematical $F_{2, 426}$ model by random permutation. Replace the code in that chunk so that it sets the random seed to `1`, shuffles `pos_group` across those 429 fielders 1,000 times, computes the ANOVA *F* statistic for each shuffle, and summarizes the observed *F* (`obs_f`), the simulated upper-tail proportion (`sim_p_value`), and the theoretical $F_{2, 426}$ upper-tail area (`exact_p_value`). Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: comparing-many-means-with-anova-and-multiple-comparisons-5
+#| echo: false
+learnr2::question(
+  "Check the mathematical F(2, 426) model by random permutation. Replace the code in that chunk so that it sets the random seed to 1, shuffles pos_group across those 429 fielders 1,000 times, computes the ANOVA F statistic for each shuffle, and summarizes the observed F (obs_f), the simulated upper-tail proportion (sim_p_value), and the theoretical F(2, 426) upper-tail area (exact_p_value). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: comparing-many-means-with-anova-and-multiple-comparisons-5-answer
+#| echo: true
+set.seed(1)
+mlb_3pos <- mlb_players_18 |>
+  filter(AB >= 100, !position %in% c("P", "DH")) |>
+  mutate(
+    pos_group = case_when(
+      position %in% c("LF", "CF", "RF") ~ "OF",
+      position %in% c("1B", "2B", "3B", "SS") ~ "IF",
+      position == "C" ~ "C"
+    )
+  )
+
+obs_f <- summary(aov(OBP ~ pos_group, data = mlb_3pos))[[1]][["F value"]][1]
+
+tibble(rep = 1:1000) |>
+  mutate(
+    f_perm = map_dbl(rep, \(i) {
+      shuffled <- sample(mlb_3pos$pos_group)
+      summary(aov(mlb_3pos$OBP ~ shuffled))[[1]][["F value"]][1]
+    })
+  ) |>
+  summarize(
+    obs_f = obs_f,
+    sim_p_value = mean(f_perm >= obs_f),
+    exact_p_value = pf(obs_f, df1 = 2, df2 = 426, lower.tail = FALSE)
+  )
+```
+
+###
+
+When the null hypothesis is true, any differences among sample means arise purely by chance so $MSG$ and $MSE$ tend to be roughly equal ($F \approx 1$), whereas larger values of *F* represent stronger upper-tail evidence against $H_0$. Only 5 of 1,000 random shuffles reach $F \geq 5.08$ (`sim_p_value = 0.005`), closely matching the $F_{2, 426}$ distribution's `0.00662`.
+
+### Exercise 6
+
+Test how sensitive *F* is to adding designated hitters (`"DH"`) or pitchers (`"P"`). Replace the code in that chunk so that it stacks the tidy ANOVA `pos_group` rows from three fits — the 3 fielding groups (`OF, IF, C (AB >= 100)`), 4 non-pitcher groups adding `DH` (`OF, IF, DH, C (AB >= 100)`), and 5 groups including pitchers (`All + Pitchers (AB >= 50)`) — and selects `sample`, `df`, `meansq`, `statistic`, and `p.value`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: comparing-many-means-with-anova-and-multiple-comparisons-6
+#| echo: false
+learnr2::question(
+  "Test how sensitive F is to adding designated hitters (\"DH\") or pitchers (\"P\"). Replace the code in that chunk so that it stacks the tidy ANOVA pos_group rows from three fits — the 3 fielding groups (OF, IF, C (AB >= 100)), 4 non-pitcher groups adding DH (OF, IF, DH, C (AB >= 100)), and 5 groups including pitchers (All + Pitchers (AB >= 50)) — and selects sample, df, meansq, statistic, and p.value. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: comparing-many-means-with-anova-and-multiple-comparisons-6-answer
+#| echo: true
+mlb_3pos <- mlb_players_18 |>
+  filter(AB >= 100, !position %in% c("P", "DH")) |>
+  mutate(
+    pos_group = case_when(
+      position %in% c("LF", "CF", "RF") ~ "OF",
+      position %in% c("1B", "2B", "3B", "SS") ~ "IF",
+      position == "C" ~ "C"
+    )
+  )
+
+mlb_4pos <- mlb_players_18 |>
+  filter(AB >= 100, position != "P") |>
+  mutate(
+    pos_group = case_when(
+      position %in% c("LF", "CF", "RF") ~ "OF",
+      position %in% c("1B", "2B", "3B", "SS") ~ "IF",
+      position == "DH" ~ "DH",
+      position == "C" ~ "C"
+    )
+  )
+
+mlb_with_p <- mlb_players_18 |>
+  filter(AB >= 50) |>
+  mutate(
+    pos_group = case_when(
+      position %in% c("LF", "CF", "RF") ~ "OF",
+      position %in% c("1B", "2B", "3B", "SS") ~ "IF",
+      position == "DH" ~ "DH",
+      position == "C" ~ "C",
+      position == "P" ~ "P"
+    )
+  )
+
+bind_rows(
+  `OF, IF, C (AB >= 100)` = tidy(aov(OBP ~ pos_group, data = mlb_3pos)),
+  `OF, IF, DH, C (AB >= 100)` = tidy(aov(OBP ~ pos_group, data = mlb_4pos)),
+  `All + Pitchers (AB >= 50)` = tidy(aov(OBP ~ pos_group, data = mlb_with_p)),
+  .id = "sample"
+) |>
+  filter(term == "pos_group") |>
+  select(sample, df, meansq, statistic, p.value)
+```
+
+###
+
+Adding the 6 designated hitters with `AB >= 100` spreads the same between-group sum of squares over $df_G = 3$ instead of 2 ($F = 3.47$, $p = 0.0162$), still rejecting equal means among non-pitchers. Including the 25 pitchers with `AB >= 50` drives *F* up to 74.9 ($p = 3.55 \times 10^{-50}$) because pitchers bat just `0.155` on average with more than double the within-group standard deviation (`0.085`), violating constant variance.
+
+### Exercise 7
+
+An ANOVA model is equivalent to a linear regression on categorical group indicators. Replace the code in that chunk so that it filters `mlb_players_18` to non-pitchers with `AB >= 100`, creates `pos_group` ordered `"C"`, `"IF"`, `"OF"`, `"DH"`, fits a linear model of `OBP` on `pos_group`, and displays the tidy coefficient table with 95% confidence intervals. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: comparing-many-means-with-anova-and-multiple-comparisons-7
+#| echo: false
+learnr2::question(
+  "An ANOVA model is equivalent to a linear regression on categorical group indicators. Replace the code in that chunk so that it filters mlb_players_18 to non-pitchers with AB >= 100, creates pos_group ordered \"C\", \"IF\", \"OF\", \"DH\", fits a linear model of OBP on pos_group, and displays the tidy coefficient table with 95% confidence intervals. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: comparing-many-means-with-anova-and-multiple-comparisons-7-answer
+#| echo: true
+mlb_players_18 |>
+  filter(AB >= 100, position != "P") |>
+  mutate(
+    pos_group = case_when(
+      position %in% c("LF", "CF", "RF") ~ "OF",
+      position %in% c("1B", "2B", "3B", "SS") ~ "IF",
+      position == "DH" ~ "DH",
+      position == "C" ~ "C"
+    ),
+    pos_group = fct_relevel(pos_group, "C", "IF", "OF", "DH")
+  ) |>
+  lm(OBP ~ pos_group, data = _) |>
+  tidy(conf.int = TRUE)
+```
+
+###
+
+With `"C"` as the baseline (`0.302`), the regression estimates show infielders (`+0.0164`, $p = 0.00390$) and outfielders (`+0.0179`, $p = 0.00240$) above catchers using the pooled residual standard deviation across all 435 batters ($df = 431$). Comparing every pair of groups, however, requires adjusting our significance threshold so multiple tests do not inflate false positives.
+
+### Exercise 8
+
+See how unadjusted *multiple comparisons* create false alarms across the 8 individual fielding positions (`AB >= 100`, excluding `"P"` and `"DH"`, which form $K = 8 \times 7 / 2 = 28$ pairs). Replace the code in that chunk so that it runs pooled pairwise *t*-tests of `OBP` by `position` both without p-value adjustment and with Bonferroni adjustment, joins the two tidy tables into `p_unadjusted` and `p_bonferroni`, and filters to pairs with `p_unadjusted < 0.05` sorted by `p_unadjusted`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: comparing-many-means-with-anova-and-multiple-comparisons-8
+#| echo: false
+learnr2::question(
+  "See how unadjusted multiple comparisons create false alarms across the 8 individual fielding positions (AB >= 100, excluding \"P\" and \"DH\", which form K = 8 * 7 / 2 = 28 pairs). Replace the code in that chunk so that it runs pooled pairwise t-tests of OBP by position both without p-value adjustment and with Bonferroni adjustment, joins the two tidy tables into p_unadjusted and p_bonferroni, and filters to pairs with p_unadjusted < 0.05 sorted by p_unadjusted. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: comparing-many-means-with-anova-and-multiple-comparisons-8-answer
+#| echo: true
+mlb_8pos <- mlb_players_18 |>
+  filter(AB >= 100, !position %in% c("P", "DH"))
+
+left_join(
+  tidy(pairwise.t.test(mlb_8pos$OBP, mlb_8pos$position, p.adjust.method = "none")) |>
+    rename(p_unadjusted = p.value),
+  tidy(pairwise.t.test(mlb_8pos$OBP, mlb_8pos$position, p.adjust.method = "bonferroni")) |>
+    rename(p_bonferroni = p.value),
+  by = c("group1", "group2")
+) |>
+  filter(p_unadjusted < 0.05) |>
+  arrange(p_unadjusted)
+```
+
+###
+
+Inspecting all groups by eye and testing whichever pairs look furthest apart is *data snooping* (or *data fishing*), so the *Bonferroni correction* uses a stricter significance threshold $\alpha^{\star} = \alpha / K$ across $K = k(k - 1) / 2$ pairs (equivalently multiplying p-values by $K$, capped at 1). Across 28 position pairs, 6 unadjusted tests fall below 0.05 (including `CF` versus `1B` at `0.0245` and `SS` versus `1B` at `0.0414`), whereas Bonferroni ($\alpha^{\star} = 0.05 / 28 = 0.00179$) retains only `C` versus `1B` (`p_bonferroni = 0.0110`).
+
+### Exercise 9
+
+Now apply pooled pairwise *t*-tests with Bonferroni adjustment to the 4 grouped non-pitcher roles (`OF`, `IF`, `DH`, `C` for `AB >= 100`, where $K = 4 \times 3 / 2 = 6$). Replace the code in that chunk so that it joins the unadjusted (`p_unadjusted`) and Bonferroni-adjusted (`p_bonferroni`) pooled pairwise *t*-tests across `pos_group` and sorts by `p_bonferroni`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: comparing-many-means-with-anova-and-multiple-comparisons-9
+#| echo: false
+learnr2::question(
+  "Now apply pooled pairwise t-tests with Bonferroni adjustment to the 4 grouped non-pitcher roles (OF, IF, DH, C for AB >= 100, where K = 4 * 3 / 2 = 6). Replace the code in that chunk so that it joins the unadjusted (p_unadjusted) and Bonferroni-adjusted (p_bonferroni) pooled pairwise t-tests across pos_group and sorts by p_bonferroni. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: comparing-many-means-with-anova-and-multiple-comparisons-9-answer
+#| echo: true
+mlb_4pos <- mlb_players_18 |>
+  filter(AB >= 100, position != "P") |>
+  mutate(
+    pos_group = case_when(
+      position %in% c("LF", "CF", "RF") ~ "OF",
+      position %in% c("1B", "2B", "3B", "SS") ~ "IF",
+      position == "DH" ~ "DH",
+      position == "C" ~ "C"
+    )
+  )
+
+left_join(
+  tidy(pairwise.t.test(mlb_4pos$OBP, mlb_4pos$pos_group, p.adjust.method = "none")) |>
+    rename(p_unadjusted = p.value),
+  tidy(pairwise.t.test(mlb_4pos$OBP, mlb_4pos$pos_group, p.adjust.method = "bonferroni")) |>
+    rename(p_bonferroni = p.value),
+  by = c("group1", "group2")
+) |>
+  arrange(p_bonferroni)
+```
+
+###
+
+Grouping fielders into substantive roles cuts the penalty from 28 comparisons to $K = 6$ ($\alpha^{\star} = 0.05 / 6 = 0.00833$) while pooling $s_{\text{pooled}} = 0.0396$ on $df_E = 431$. Catchers lag both outfielders (`p_bonferroni = 0.0144`) and infielders (`p_bonferroni = 0.0234`) significantly, while outfielders, infielders, and the 6 designated hitters are statistically indistinguishable from one another (`p_bonferroni = 1`).
+
+### Exercise 10
+
+Verify the ANOVA normality condition visually across the three main fielding groups (`OF`, `IF`, `C` at `AB >= 100`). Replace the code in that chunk with faceted histograms of `OBP` using bin width `0.015`, stacked in a single column with free y-axis scales. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: comparing-many-means-with-anova-and-multiple-comparisons-10
+#| echo: false
+learnr2::question(
+  "Verify the ANOVA normality condition visually across the three main fielding groups (OF, IF, C at AB >= 100). Replace the code in that chunk with faceted histograms of OBP using bin width 0.015, stacked in a single column with free y-axis scales. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: comparing-many-means-with-anova-and-multiple-comparisons-10-answer
+#| echo: true
+#| fig-alt: "Three vertically stacked histograms of on-base percentage for Catchers (C), Infielders (IF), and Outfielders (OF) with at least 100 at-bats in 2018. All three distributions are roughly symmetric and bell-shaped between about 0.16 and 0.46, with Catchers centered near 0.30 and Infielders and Outfielders centered near 0.32."
+mlb_players_18 |>
+  filter(AB >= 100, !position %in% c("P", "DH")) |>
+  mutate(
+    pos_group = case_when(
+      position %in% c("LF", "CF", "RF") ~ "OF",
+      position %in% c("1B", "2B", "3B", "SS") ~ "IF",
+      position == "C" ~ "C"
+    )
+  ) |>
+  ggplot(aes(x = OBP)) +
+  geom_histogram(binwidth = 0.015) +
+  facet_wrap(~ pos_group, ncol = 1, scales = "free_y")
+```
+
+###
+
+In ANOVA diagnostics, normality matters most when group sample sizes are small, whereas constant variance matters especially when sample sizes differ across groups (`64` catchers versus `205` infielders). All three histograms look roughly bell-shaped without extreme outliers, and although the 2018 roster is not a random sample, player batting records show no obvious violation of independence.
+
+### Exercise 11
+
+Replace the code in that chunk with a side-by-side boxplot of `OBP` across the four non-pitcher position groups (`C`, `IF`, `OF`, `DH`) for players with `AB >= 100`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: comparing-many-means-with-anova-and-multiple-comparisons-11
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with a side-by-side boxplot of OBP across the four non-pitcher position groups (C, IF, OF, DH) for players with AB >= 100. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: comparing-many-means-with-anova-and-multiple-comparisons-11-answer
+#| echo: true
+#| fig-alt: "Side-by-side boxplot of on-base percentage across four batting position groups (C, DH, IF, OF) for 435 MLB non-pitchers with at least 100 at-bats. Catchers sit noticeably lower with a median near 0.30, while Infielders, Outfielders, and Designated Hitters share medians near 0.32 and similar interquartile spreads for the three large groups."
+mlb_players_18 |>
+  filter(AB >= 100, position != "P") |>
+  mutate(
+    pos_group = case_when(
+      position %in% c("LF", "CF", "RF") ~ "OF",
+      position %in% c("1B", "2B", "3B", "SS") ~ "IF",
+      position == "DH" ~ "DH",
+      position == "C" ~ "C"
+    )
+  ) |>
+  ggplot(aes(x = pos_group, y = OBP)) +
+  geom_boxplot()
+```
+
+###
+
+Side-by-side boxplots check constant variance and group centers simultaneously: `C`, `IF`, and `OF` have nearly identical box widths, while `DH` looks narrower only because just 6 players logged 100 at-bats purely at designated hitter. Even when ANOVA rejects $H_0$, a tiny subgroup like `DH` can lack the sample size needed to separate cleanly in pairwise tests.
+
+### Exercise 12
+
+Improve the boxplot. Set the random seed to `1`, spell out and order the x-axis groups as `"Catcher"`, `"Infielder"`, `"Outfielder"`, and `"Designated Hitter"`, hide duplicate boxplot outlier dots while overlaying jittered individual player points and a diamond marker for each group's mean `OBP`, and format the y-axis as percentages. Add a Title Case title, human-readable axis labels, a subtitle stating the ANOVA and Bonferroni takeaway, and a caption naming the 2018 MLB season and 435 non-pitcher batters. Use a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: comparing-many-means-with-anova-and-multiple-comparisons-12
+#| echo: false
+learnr2::question(
+  "Improve the boxplot. Set the random seed to 1, spell out and order the x-axis groups as \"Catcher\", \"Infielder\", \"Outfielder\", and \"Designated Hitter\", hide duplicate boxplot outlier dots while overlaying jittered individual player points and a diamond marker for each group's mean OBP, and format the y-axis as percentages. Add a Title Case title, human-readable axis labels, a subtitle stating the ANOVA and Bonferroni takeaway, and a caption naming the 2018 MLB season and 435 non-pitcher batters. Use a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: comparing-many-means-with-anova-and-multiple-comparisons-12-answer
+#| echo: true
+#| fig-alt: "Boxplots with overlaid jittered player points and diamond group-mean markers showing on-base percentage in percent across Catcher, Infielder, Outfielder, and Designated Hitter for 435 MLB players in 2018. Catchers average 30.2% on-base percentage, trailing Infielders (31.8%) and Outfielders (32.0%) significantly after Bonferroni correction while non-catcher groups are nearly identical."
+set.seed(1)
+mlb_players_18 |>
+  filter(AB >= 100, position != "P") |>
+  mutate(
+    pos_group = case_when(
+      position == "C" ~ "Catcher",
+      position %in% c("1B", "2B", "3B", "SS") ~ "Infielder",
+      position %in% c("LF", "CF", "RF") ~ "Outfielder",
+      position == "DH" ~ "Designated Hitter"
+    ),
+    pos_group = fct_relevel(
+      pos_group,
+      "Catcher", "Infielder", "Outfielder", "Designated Hitter"
+    )
+  ) |>
+  ggplot(aes(x = pos_group, y = OBP)) +
+  geom_boxplot(outlier.shape = NA, width = 0.5) +
+  geom_jitter(width = 0.15, alpha = 0.25) +
+  stat_summary(fun = mean, geom = "point", shape = 18, size = 3.5, color = "firebrick") +
+  scale_y_continuous(labels = label_percent(accuracy = 1)) +
+  theme_minimal() +
+  labs(
+    title = "On-Base Percentage by Primary Position in Major League Baseball",
+    subtitle = "Catchers (30.2%) trail infielders (31.8%) and outfielders (32.0%) after Bonferroni adjustment",
+    x = "Primary Player Position",
+    y = "On-Base Percentage",
+    caption = "Source: Major League Baseball, 2018 season (435 non-pitcher batters with at least 100 at-bats)"
+  )
+```
+
+###
+
+MLB teams prize catchers for pitch framing, game calling, and throwing out baserunners, accepting a 30.2% mean on-base percentage compared with 31.8% for infielders and 32.0% for outfielders. Standing back to test all groups simultaneously with ANOVA ($p = 0.0162$) and then applying Bonferroni adjustment isolates that defensive trade-off without inventing false differences among the other batting roles.
+
+## Summary
+
+This tutorial covered [Chapter 7: Inference for numerical data](https://github.com/OpenIntroStat/openintro-statistics/tree/master/ch_inference_for_means) from [*OpenIntro Statistics*](https://www.openintro.org/book/os/) (4th edition) by David Diez, Mine Çetinkaya-Rundel, and Christopher D Barr. You have learned how to construct confidence intervals and hypothesis tests for single, paired, and two-sample means using the t-distribution, how to plan clinical-trial sample sizes with power curves, and how to compare many group means simultaneously with analysis of variance (ANOVA) and Bonferroni-adjusted pairwise tests.
+
+For the randomized cardiac stem-cell experiment in `stem_cell`, read Ménard et al.'s 2005 [study](https://doi.org/10.1016/S0140-6736(05)67380-1) in *The Lancet*. For the sum-of-squares algebra behind $MSG$, $MSE$, and *F*, read OpenIntro's supplement "[ANOVA Calculations](https://www.openintro.org/download.php?file=stat_extra_anova_calculations)" cited in Section 7.5.
+
+Many sentences in this tutorial come from the chapter, used under the book's [CC BY-SA 3.0 license](https://creativecommons.org/licenses/by-sa/3.0/).
+
+### Exercise 1
+
+Render one last time. Commit and push.
+
+Open your repo on GitHub, click `analysis.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render one last time. Commit and push. Open your repo on GitHub, click analysis.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+Your answer should look like `https://github.com/your-github-username/inference-numerical/blob/main/analysis.qmd`.
+
+###
+
+Your page pairs a textbook price analysis where matching by course removes massive cross-book variance with a Major League Baseball ANOVA where Bonferroni adjustment controls false positives across positions.
+
+### Exercise 2
+
+Publish your analysis to GitHub Pages. In a bash Terminal, run:
+
+```bash
+quarto publish gh-pages analysis.qmd
+```
+
+Paste the URL of your published page.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish your analysis to GitHub Pages. In a bash Terminal, run: quarto publish gh-pages analysis.qmd Paste the URL of your published page.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+Your answer should look like `https://your-github-username.github.io/inference-numerical/`.
+
+###
+
+Failing to reject a null hypothesis never proves two population means are identical, especially when sample sizes are small and statistical power is low. Planning adequate sample sizes, pairing related measurements when possible, and adjusting significance thresholds across multiple comparisons keep numerical inference both sensitive and trustworthy.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this
+  tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "inference-numerical")
+```

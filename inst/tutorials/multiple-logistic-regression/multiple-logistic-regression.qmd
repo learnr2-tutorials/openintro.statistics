@@ -1,0 +1,1052 @@
+---
+title: "Multiple and Logistic Regression"
+subtitle: "Model selection and diagnostics for Mario Kart auctions, and logistic regression in the resume callback experiment."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 9
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(tidyverse)
+library(openintro)
+library(broom)
+library(scales)
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Chapter 9: Multiple and logistic regression](https://github.com/OpenIntroStat/openintro-statistics/tree/master/ch_regr_mult_and_log) from [*OpenIntro Statistics*](https://www.openintro.org/book/os/) (4th edition) by David Diez, Mine Çetinkaya-Rundel, and Christopher D Barr. You will learn how to build, select, and diagnose multiple linear regression models using adjusted $R^2$ and backward elimination, and how to model binary outcomes and callback probabilities using logistic regression.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `multiple-logistic-regression`. If you are not, create one and then connect to it.
+
+Create a new file, `analysis.qmd`, with the title `"Multiple and Logistic Regression"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render analysis.qmd
+```
+
+Open `analysis.html` with Live Server (right-click it in the Explorer → **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `analysis_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named multiple-logistic-regression. If you are not, create one and then connect to it. Create a new file, analysis.qmd, with the title \"Multiple and Logistic Regression\" and your name as the author. In a bash Terminal, render it: quarto render analysis.qmd Open analysis.html with Live Server (right-click it in the Explorer → Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with analysis_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+analysis_files
+```
+
+###
+
+*Multiple regression* extends simple two-variable regression to settings with one numerical response and many predictors, while *logistic regression* predicts categorical outcomes with two levels. Both methods let us evaluate one predictor while simultaneously accounting for others.
+
+### Exercise 2
+
+Add a chunk to `analysis.qmd` that loads the **[tidyverse](https://www.tidyverse.org/)**, **[openintro](https://openintrostat.github.io/openintro/)**, **[broom](https://broom.tidymodels.org/)**, and **[scales](https://scales.r-lib.org/)**, with `#| message: false` so the startup messages stay out of the rendered page. Add `execute: echo: false` to the YAML header. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a chunk to analysis.qmd that loads the tidyverse, openintro, broom, and scales, with #| message: false so the startup messages stay out of the rendered page. Add execute: echo: false to the YAML header. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+#| message: false
+library(tidyverse)
+library(openintro)
+library(broom)
+library(scales)
+```
+
+###
+
+**openintro** supplies `mariokart` (143 eBay video game auctions) and `resume` (4,870 fictitious job applications), while **broom** turns fitted models into tidy tibbles with `tidy()`, `glance()`, and `augment()`.
+
+## Multiple regression, model selection, and Mario Kart
+
+We first examine eBay auctions of *Mario Kart* for the Nintendo Wii to see how total price (highest bid plus shipping) relates to each auction characteristic when other predictors are held constant. In isolation, longer auctions appear cheaper, so we test whether auction length adds genuine predictive value once game condition, photo type, and steering wheels are included.
+
+### Exercise 1
+
+Add a chunk to `analysis.qmd` that prints `mariokart`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: multiple-regression-model-selection-and-mario-kart-1
+#| echo: false
+learnr2::question(
+  "Add a chunk to analysis.qmd that prints mariokart. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-regression-model-selection-and-mario-kart-1-answer
+#| echo: true
+mariokart
+```
+
+###
+
+Each of the 143 rows represents one eBay auction, where `total_pr` is the final auction price plus shipping costs in US dollars and `wheels` counts the included plastic Wii steering wheel accessories. Two rows are multi-game hardware bundles that sold for over \$100 (\$326.51 and \$118.50), so the chapter restricts its analysis to the 141 single-game auctions under \$100.
+
+### Exercise 2
+
+Replace the code in that chunk so that it creates `mario` from `mariokart`: keep auctions with `total_pr < 100`, relevel `cond` with `fct_relevel()` so `"used"` is first and `stock_photo` so `"no"` is first, and select `total_pr`, `cond`, `stock_photo`, `duration`, and `wheels`. Print `mario`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: multiple-regression-model-selection-and-mario-kart-2
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it creates mario from mariokart: keep auctions with total_pr < 100, relevel cond with fct_relevel() so \"used\" is first and stock_photo so \"no\" is first, and select total_pr, cond, stock_photo, duration, and wheels. Print mario. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-regression-model-selection-and-mario-kart-2-answer
+#| echo: true
+mario <- mariokart |>
+  filter(total_pr < 100) |>
+  mutate(
+    cond = fct_relevel(cond, "used"),
+    stock_photo = fct_relevel(stock_photo, "no")
+  ) |>
+  select(total_pr, cond, stock_photo, duration, wheels)
+
+mario
+```
+
+###
+
+When fitting a regression model with a categorical predictor that has $p$ levels, software creates $p - 1$ binary 0/1 *indicator variables* measured relative to the omitted *reference level*. Putting `"used"` and `"no"` first sets used games with a unique photo as the baseline across all 141 auctions.
+
+### Exercise 3
+
+Start a new chunk that fits a single-predictor linear regression of `total_pr` on `duration` using `mario` and prints its coefficient table with `tidy()`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: multiple-regression-model-selection-and-mario-kart-3
+#| echo: false
+learnr2::question(
+  "Start a new chunk that fits a single-predictor linear regression of total_pr on duration using mario and prints its coefficient table with tidy(). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-regression-model-selection-and-mario-kart-3-answer
+#| echo: true
+lm(total_pr ~ duration, data = mario) |>
+  tidy()
+```
+
+###
+
+A single-predictor model is constructed in a vacuum and cannot control for other variables that vary alongside the predictor. Taken alone, `duration` has a slope of -1.32 ($p < 0.0001$), making each additional auction day appear to cut the selling price by \$1.32.
+
+### Exercise 4
+
+Replace the code in that chunk so that it summarizes `mario` by `duration`, computing the auction count `n`, the proportion of new games `prop_new`, the mean wheel count `mean_wheels`, and the mean price `mean_price`, ordered by `duration`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: multiple-regression-model-selection-and-mario-kart-4
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it summarizes mario by duration, computing the auction count n, the proportion of new games prop_new, the mean wheel count mean_wheels, and the mean price mean_price, ordered by duration. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-regression-model-selection-and-mario-kart-4-answer
+#| echo: true
+mario |>
+  summarize(
+    n = n(),
+    prop_new = mean(cond == "new"),
+    mean_wheels = mean(wheels),
+    mean_price = mean(total_pr),
+    .by = duration
+  ) |>
+  arrange(duration)
+```
+
+###
+
+We say two predictor variables are *collinear* when they are correlated with one another, which complicates estimating their separate connections to the outcome. Sellers used 1-day auctions largely for brand-new bundles (72.5% new, averaging 1.63 wheels and \$52.50), whereas 7-day auctions were mostly used games (17.1% new, averaging 0.976 wheels and \$44.60).
+
+### Exercise 5
+
+Replace the code in that chunk so that it fits the full multiple regression `mario_full` predicting `total_pr` from `cond`, `stock_photo`, `duration`, and `wheels` on `mario`, and prints `tidy(mario_full)`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: multiple-regression-model-selection-and-mario-kart-5
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it fits the full multiple regression mario_full predicting total_pr from cond, stock_photo, duration, and wheels on mario, and prints tidy(mario_full). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-regression-model-selection-and-mario-kart-5-answer
+#| echo: true
+mario_full <- lm(total_pr ~ cond + stock_photo + duration + wheels, data = mario)
+tidy(mario_full)
+```
+
+###
+
+The model that includes all available explanatory variables is called the *full model*, and software estimates its parameters by minimizing the sum of squared residuals $\sum_{i=1}^{n} (y_i - \hat{y}_i)^2$. Once condition (+5.13 dollars for new), stock photo (+1.08 dollars), and Wii wheels (+7.29 dollars per wheel) are held constant, the `duration` slope shrinks to -0.0268 ($p = 0.888$).
+
+### Exercise 6
+
+Start a new chunk that compares `mario_full` against the four 3-predictor models formed by dropping one predictor at a time with `update()`, binding their `glance()` summaries into a table showing `model`, `r.squared`, and `adj.r.squared`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: multiple-regression-model-selection-and-mario-kart-6
+#| echo: false
+learnr2::question(
+  "Start a new chunk that compares mario_full against the four 3-predictor models formed by dropping one predictor at a time with update(), binding their glance() summaries into a table showing model, r.squared, and adj.r.squared. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-regression-model-selection-and-mario-kart-6-answer
+#| echo: true
+list(
+  full = mario_full,
+  drop_cond = update(mario_full, . ~ . - cond),
+  drop_stock_photo = update(mario_full, . ~ . - stock_photo),
+  drop_duration = update(mario_full, . ~ . - duration),
+  drop_wheels = update(mario_full, . ~ . - wheels)
+) |>
+  map(glance) |>
+  list_rbind(names_to = "model") |>
+  select(model, r.squared, adj.r.squared)
+```
+
+###
+
+Unadjusted $R^2$ is overly optimistic for new data whenever predictors are added, so multiple regression uses *adjusted $R^2$*, $R_{adj}^2 = 1 - \frac{s_{\text{residuals}}^2}{s_{\text{outcome}}^2} \times \frac{n - 1}{n - k - 1}$, where $n$ is the sample size and $k$ is the number of predictor terms. Dropping `duration` leaves $R^2$ at 0.719 while raising $R_{adj}^2$ from 0.711 to 0.713.
+
+### Exercise 7
+
+Replace the code in that chunk so that it saves the reduced model without `duration` as `mario_fit` and compares `mario_fit` against the three 2-predictor models that drop `cond`, `stock_photo`, or `wheels`, showing `model`, `r.squared`, and `adj.r.squared`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: multiple-regression-model-selection-and-mario-kart-7
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it saves the reduced model without duration as mario_fit and compares mario_fit against the three 2-predictor models that drop cond, stock_photo, or wheels, showing model, r.squared, and adj.r.squared. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-regression-model-selection-and-mario-kart-7-answer
+#| echo: true
+mario_fit <- lm(total_pr ~ cond + stock_photo + wheels, data = mario)
+
+list(
+  reduced = mario_fit,
+  drop_cond = update(mario_fit, . ~ . - cond),
+  drop_stock_photo = update(mario_fit, . ~ . - stock_photo),
+  drop_wheels = update(mario_fit, . ~ . - wheels)
+) |>
+  map(glance) |>
+  list_rbind(names_to = "model") |>
+  select(model, r.squared, adj.r.squared)
+```
+
+###
+
+*Backward elimination* removes variables one at a time until no deletion improves $R_{adj}^2$ to produce a *parsimonious* model, whereas *forward selection* starts with zero predictors and adds them one at a time. Removing `cond` (0.659), `stock_photo` (0.712), or `wheels` (0.341) lowers $R_{adj}^2$ below 0.713, so backward elimination stops at `mario_fit`.
+
+### Exercise 8
+
+Start a new chunk that prints `tidy(mario_fit)`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: multiple-regression-model-selection-and-mario-kart-8
+#| echo: false
+learnr2::question(
+  "Start a new chunk that prints tidy(mario_fit). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-regression-model-selection-and-mario-kart-8-answer
+#| echo: true
+tidy(mario_fit)
+```
+
+###
+
+When the goal is identifying statistically significant predictors rather than pure prediction accuracy, the alternative p-value selection rule drops any predictor above $\alpha = 0.05$, which here would also drop `stock_photoyes` ($p = 0.275$). Under the $R_{adj}^2$ model `mario_fit`, a new game adds \$5.18 ($p < 0.0001$), a stock photo adds \$1.12, and each Wii wheel adds \$7.30 ($p < 0.0001$).
+
+### Exercise 9
+
+Multiple regression depends on four conditions: nearly normal residuals, constant residual variability, independent residuals, and linear relationships with each predictor. Start a new chunk that uses `augment(mario_fit)` to draw a normal Q-Q plot of `.resid` with `stat_qq()` and `stat_qq_line()`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: multiple-regression-model-selection-and-mario-kart-9
+#| echo: false
+learnr2::question(
+  "Multiple regression depends on four conditions: nearly normal residuals, constant residual variability, independent residuals, and linear relationships with each predictor. Start a new chunk that uses augment(mario_fit) to draw a normal Q-Q plot of .resid with stat_qq() and stat_qq_line(). Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-regression-model-selection-and-mario-kart-9-answer
+#| echo: true
+#| fig-alt: "Normal Q-Q plot of residuals from the reduced Mario Kart regression model across 141 auctions. Points track the diagonal reference line closely from -10 to +10 dollars, with one mild positive residual near +14 dollars at the upper right."
+augment(mario_fit) |>
+  ggplot(aes(sample = .resid)) +
+  stat_qq() +
+  stat_qq_line()
+```
+
+###
+
+*Diagnostic plots* check whether model conditions are reasonable or whether extreme outliers distort the fit, though strict normality matters mainly when constructing *prediction intervals* for individual future observations. Across 141 auctions, the residuals hug the normal line closely with only one mild upper residual near +\$14.10.
+
+### Exercise 10
+
+Replace the code in that chunk so that it pivots `.fitted` and `wheels` from `augment(mario_fit)` into long format and plots `.resid` on the y-axis against the value on the x-axis, with a dashed horizontal line at 0 and `facet_wrap(~ name, scales = "free_x")`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: multiple-regression-model-selection-and-mario-kart-10
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it pivots .fitted and wheels from augment(mario_fit) into long format and plots .resid on the y-axis against the value on the x-axis, with a dashed horizontal line at 0 and facet_wrap(~ name, scales = \"free_x\"). Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-regression-model-selection-and-mario-kart-10-answer
+#| echo: true
+#| fig-alt: "Faceted scatterplots of regression residuals against fitted values on the left and wheel count on the right, each with a dashed zero line. Residuals show roughly even vertical spread across fitted prices from 36 to 72 dollars, while the two 3-wheel auctions sit entirely above zero near +6 and +11 dollars."
+augment(mario_fit) |>
+  pivot_longer(c(.fitted, wheels)) |>
+  ggplot(aes(x = value, y = .resid)) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  geom_point(alpha = 0.6) +
+  facet_wrap(~ name, scales = "free_x")
+```
+
+###
+
+Plotting residuals against fitted values checks constant variance, while plotting residuals against each numerical predictor checks for unmodeled curvature. Spread is fairly even across fitted prices from \$36 to \$72, though the `wheels` panel shows slight bowing at 3 wheels (two positive residuals near +\$6 and +\$11) that a transparent report should note alongside the results.
+
+### Exercise 11
+
+Start a new chunk that plots observed `total_pr` against `wheels` from `mario` as semi-transparent points colored by `cond`, overlaid with `geom_line()` showing `.fitted` from `augment(mario_fit, newdata = ...)` across `wheels = 0:4` for `cond = c("used", "new")` and `stock_photo = "yes"`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: multiple-regression-model-selection-and-mario-kart-11
+#| echo: false
+learnr2::question(
+  "Start a new chunk that plots observed total_pr against wheels from mario as semi-transparent points colored by cond, overlaid with geom_line() showing .fitted from augment(mario_fit, newdata = ...) across wheels = 0:4 for cond = c(\"used\", \"new\") and stock_photo = \"yes\". Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-regression-model-selection-and-mario-kart-11-answer
+#| echo: true
+#| fig-alt: "Scatterplot of observed Mario Kart auction prices against number of Wii wheels from 0 to 4, colored by game condition, with two parallel upward-sloping model prediction lines. Predicted prices rise steadily with wheel count, and the new-game line sits consistently above the used-game line."
+mario |>
+  ggplot(aes(x = wheels, y = total_pr, color = cond)) +
+  geom_point(alpha = 0.5) +
+  geom_line(
+    data = augment(
+      mario_fit,
+      newdata = expand_grid(
+        cond = c("used", "new"),
+        stock_photo = "yes",
+        wheels = 0:4
+      )
+    ),
+    aes(y = .fitted)
+  )
+```
+
+###
+
+Because `mario_fit` contains no *interaction terms*, the predicted lines for new and used games are parallel: each extra wheel adds \$7.30 regardless of condition, and new games sit \$5.18 above used games at every wheel count. Most new games cluster at 1 or 2 wheels, explaining why single-predictor models overstated both condition and auction duration.
+
+### Exercise 12
+
+Improve the plot. Title-case `cond` with `str_to_title()` in both `mario` and the prediction grid so the legend reads `"New"` and `"Used"`, format the y-axis with `label_dollar()`, and set integer x-axis breaks `0:4`. Add a Title Case title, a subtitle stating the main finding, human-readable axis and legend labels, a caption naming the source and sample size, and `theme_minimal()`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: multiple-regression-model-selection-and-mario-kart-12
+#| echo: false
+learnr2::question(
+  "Improve the plot. Title-case cond with str_to_title() in both mario and the prediction grid so the legend reads \"New\" and \"Used\", format the y-axis with label_dollar(), and set integer x-axis breaks 0:4. Add a Title Case title, a subtitle stating the main finding, human-readable axis and legend labels, a caption naming the source and sample size, and theme_minimal(). Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: multiple-regression-model-selection-and-mario-kart-12-answer
+#| echo: true
+#| fig-alt: "Scatterplot of total auction price in dollars against number of Wii steering wheels from 0 to 4 for 141 Mario Kart eBay auctions, colored by New and Used condition, with parallel multiple-regression lines for listings using a stock photo. Predicted prices climb by 7.30 dollars per wheel from 37.17 to 66.36 dollars for used games and from 42.35 to 71.54 dollars for new games."
+mario |>
+  mutate(cond = str_to_title(cond)) |>
+  ggplot(aes(x = wheels, y = total_pr, color = cond)) +
+  geom_point(alpha = 0.5) +
+  geom_line(
+    data = augment(
+      mario_fit,
+      newdata = expand_grid(
+        cond = c("used", "new"),
+        stock_photo = "yes",
+        wheels = 0:4
+      )
+    ) |>
+      mutate(cond = str_to_title(cond)),
+    aes(y = .fitted),
+    linewidth = 1
+  ) +
+  scale_x_continuous(breaks = 0:4) +
+  scale_y_continuous(labels = label_dollar()) +
+  theme_minimal() +
+  labs(
+    title = "Mario Kart Auction Price by Wheel Count and Condition",
+    subtitle = "Each Wii wheel adds $7.30 and new condition adds $5.18, leaving auction length irrelevant",
+    x = "Included Wii Steering Wheels",
+    y = "Total Auction Price",
+    color = "Condition",
+    caption = "Source: OpenIntro eBay Mario Kart auctions (141 single-game listings under $100, lines show stock-photo listings)"
+  )
+```
+
+###
+
+As George Box observed, no statistical model is perfect, yet an imperfect model remains useful when its assumptions and limitations are reported clearly. Accounting for wheels (+\$7.30) and new condition (+\$5.18) explains 71.3% of auction price variability (adjusted $R^2$) and reveals that auction duration had no effect of its own.
+
+### Exercise 13
+
+Commit `analysis.qmd` with the message below, and push.
+
+```default
+Model Mario Kart auction prices
+```
+
+In the bash Terminal, run `git log --oneline -3`. CP/CR.
+
+```{r}
+#| label: multiple-regression-model-selection-and-mario-kart-13
+#| echo: false
+learnr2::question(
+  "Commit analysis.qmd with the message below, and push. Model Mario Kart auction prices In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+8d4c2f1 (HEAD -> main, origin/main) Model Mario Kart auction prices
+9be04d2 Initial commit
+```
+
+###
+
+In observational data like eBay auctions, correlated predictors frequently shift slope estimates when variables enter or leave a model. Next we turn to a randomized field experiment with a binary outcome, where random assignment prevents predictors from confounding one another.
+
+## Logistic regression and the resume callback experiment
+
+When a response variable has only two categories, such as receiving a job callback (`1`) or not (`0`), ordinary linear regression violates normality and can predict probabilities below 0 or above 1. We use *logistic regression* to analyze Marianne Bertrand and Sendhil Mullainathan's experiment testing racial discrimination across 4,870 fictitious resumes sent to Boston and Chicago employers.
+
+### Exercise 1
+
+Start a new chunk in `analysis.qmd` that prints `resume`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: logistic-regression-and-the-resume-callback-experiment-1
+#| echo: false
+learnr2::question(
+  "Start a new chunk in analysis.qmd that prints resume. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: logistic-regression-and-the-resume-callback-experiment-1-answer
+#| echo: true
+resume
+```
+
+###
+
+Logistic regression is a *generalized linear model* (*GLM*) that pairs a binomial outcome $Y_i \in \{0, 1\}$ with a linear combination of predictors. Researchers randomly generated resume qualifications (`years_experience`, `honors`, `college_degree`, `military`, `has_email_address`) and randomly assigned one of 36 survey-tested first names (such as Lakisha, Jamal, Emily, or Greg) to signal `race` and `gender` across 4,870 applications.
+
+### Exercise 2
+
+Replace the code in that chunk so that it summarizes `resume` by `race`, reporting the number of resumes `n`, total callbacks `callbacks` (`sum(received_callback)`), and `callback_rate` (`mean(received_callback)`). Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: logistic-regression-and-the-resume-callback-experiment-2
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it summarizes resume by race, reporting the number of resumes n, total callbacks callbacks (sum(received_callback)), and callback_rate (mean(received_callback)). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: logistic-regression-and-the-resume-callback-experiment-2-answer
+#| echo: true
+resume |>
+  summarize(
+    n = n(),
+    callbacks = sum(received_callback),
+    callback_rate = mean(received_callback),
+    .by = race
+  )
+```
+
+###
+
+Because all resume attributes and names were randomly assigned, no qualification favored one demographic over another, allowing us to infer causation when differences are statistically significant. Resumes with White-sounding names received callbacks 9.65% of the time (235 of 2,435), nearly 50% higher than the 6.45% rate for Black-sounding names (157 of 2,435).
+
+### Exercise 3
+
+Start a new chunk that fits a single-predictor logistic regression `honors_fit` predicting `received_callback` from `honors` on `resume` with `glm(..., family = binomial)`, and prints `tidy(honors_fit)`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: logistic-regression-and-the-resume-callback-experiment-3
+#| echo: false
+learnr2::question(
+  "Start a new chunk that fits a single-predictor logistic regression honors_fit predicting received_callback from honors on resume with glm(..., family = binomial), and prints tidy(honors_fit). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: logistic-regression-and-the-resume-callback-experiment-3-answer
+#| echo: true
+honors_fit <- glm(received_callback ~ honors, data = resume, family = binomial)
+tidy(honors_fit)
+```
+
+###
+
+Logistic regression links callback probability $p_i$ to predictors via the *logit transformation*, $\text{logit}(p_i) = \log_e\left(\frac{p_i}{1 - p_i}\right) = \beta_0 + \beta_1 x_{1,i} + \cdots + \beta_k x_{k,i}$, so both sides of the equation can span all real numbers. Resumes without honors have estimated log-odds -2.50, and listing honors adds 0.867 to the log-odds ($z = 4.88$, $p < 0.0001$).
+
+### Exercise 4
+
+Replace the code in that chunk so that it passes `newdata = tibble(honors = c(0, 1))` to `augment(honors_fit, ...)` and adds `pred_prob = exp(.fitted) / (1 + exp(.fitted))` to convert the fitted log-odds into probabilities. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: logistic-regression-and-the-resume-callback-experiment-4
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it passes newdata = tibble(honors = c(0, 1)) to augment(honors_fit, ...) and adds pred_prob = exp(.fitted) / (1 + exp(.fitted)) to convert the fitted log-odds into probabilities. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: logistic-regression-and-the-resume-callback-experiment-4-answer
+#| echo: true
+honors_fit <- glm(received_callback ~ honors, data = resume, family = binomial)
+
+augment(honors_fit, newdata = tibble(honors = c(0, 1))) |>
+  mutate(pred_prob = exp(.fitted) / (1 + exp(.fitted)))
+```
+
+###
+
+Solving the logit equation for $p_i$ yields the inverse-logit formula $\hat{p}_i = \frac{e^{\hat{\beta}_0 + \hat{\beta}_1 x_{1,i}}}{1 + e^{\hat{\beta}_0 + \hat{\beta}_1 x_{1,i}}}$, which maps any log-odds strictly into $(0, 1)$. Listing honors raises the predicted callback probability from 0.0759 ($7.6\%$ at log-odds $-2.50$) to 0.163 ($16.3\%$ at log-odds $-1.63$).
+
+### Exercise 5
+
+Replace the code in that chunk so that it fits the chapter's full 8-predictor logistic model `resume_full` predicting `received_callback` from `job_city`, `college_degree`, `years_experience`, `honors`, `military`, `has_email_address`, `race`, and `gender` with `family = binomial`, and prints `tidy(resume_full)`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: logistic-regression-and-the-resume-callback-experiment-5
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it fits the chapter's full 8-predictor logistic model resume_full predicting received_callback from job_city, college_degree, years_experience, honors, military, has_email_address, race, and gender with family = binomial, and prints tidy(resume_full). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: logistic-regression-and-the-resume-callback-experiment-5-answer
+#| echo: true
+resume_full <- glm(
+  received_callback ~ job_city + college_degree + years_experience +
+    honors + military + has_email_address + race + gender,
+  data = resume,
+  family = binomial
+)
+tidy(resume_full)
+```
+
+###
+
+A multi-predictor logistic summary table mirrors multiple linear regression except that p-values come from normal $z$-statistics rather than $t$-statistics. Controlling for city, education, experience, honors, military background, email, and gender simultaneously, `racewhite` has log-odds +0.442 ($z = 4.10$, $p < 0.0001$), whereas `college_degree` is indistinguishable from zero (-0.0666, $p = 0.582$).
+
+### Exercise 6
+
+Start a new chunk that runs backward selection on `resume_full` with `step(resume_full, direction = "backward", trace = 0)` to save `resume_fit`, and compares `glance()` summaries (`model`, `AIC`, `deviance`, `df.residual`) for `resume_full` and `resume_fit`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: logistic-regression-and-the-resume-callback-experiment-6
+#| echo: false
+learnr2::question(
+  "Start a new chunk that runs backward selection on resume_full with step(resume_full, direction = \"backward\", trace = 0) to save resume_fit, and compares glance() summaries (model, AIC, deviance, df.residual) for resume_full and resume_fit. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: logistic-regression-and-the-resume-callback-experiment-6-answer
+#| echo: true
+resume_fit <- step(resume_full, direction = "backward", trace = 0)
+
+list(full = resume_full, reduced = resume_fit) |>
+  map(glance) |>
+  list_rbind(names_to = "model") |>
+  select(model, AIC, deviance, df.residual)
+```
+
+###
+
+In logistic regression, variable pruning uses the *Akaike information criterion (AIC)* as an analog to adjusted $R^2$, penalizing extra predictors so that models with lower AIC are preferred. Backward elimination drops only `college_degree` (gaining 1 residual degree of freedom from 4,861 to 4,862) and lowers AIC from 2,677 to 2,676.
+
+### Exercise 7
+
+Start a new chunk that prints `tidy(resume_fit)`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: logistic-regression-and-the-resume-callback-experiment-7
+#| echo: false
+learnr2::question(
+  "Start a new chunk that prints tidy(resume_fit). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: logistic-regression-and-the-resume-callback-experiment-7-answer
+#| echo: true
+tidy(resume_fit)
+```
+
+###
+
+Race and sex are *protected classes* in the United States, meaning they are not legally permitted factors in hiring or employment decisions. Because the experiment randomized resume traits independently, `racewhite` stays virtually unchanged at +0.443 ($p < 0.0001$), meaning an identical Black-sounding resume faces a -0.443 log-odds penalty that takes over 21 extra years of experience ($0.443 / 0.0206 = 21.5$) to offset.
+
+### Exercise 8
+
+Replace the code in that chunk so that it uses `augment(resume_fit, newdata = ..., type.predict = "response")` to compute predicted callback probabilities `.fitted` and `applications_per_callback = 1 / .fitted` for the chapter's benchmark profile (`job_city = "Chicago"`, `years_experience = 14`, `honors = 0`, `military = 0`, `has_email_address = 1`, `gender = "m"`, and `race = c("white", "black")`), selecting `race`, `.fitted`, and `applications_per_callback`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: logistic-regression-and-the-resume-callback-experiment-8
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it uses augment(resume_fit, newdata = ..., type.predict = \"response\") to compute predicted callback probabilities .fitted and applications_per_callback = 1 / .fitted for the chapter's benchmark profile (job_city = \"Chicago\", years_experience = 14, honors = 0, military = 0, has_email_address = 1, gender = \"m\", and race = c(\"white\", \"black\")), selecting race, .fitted, and applications_per_callback. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: logistic-regression-and-the-resume-callback-experiment-8-answer
+#| echo: true
+augment(
+  resume_fit,
+  newdata = tibble(
+    job_city = "Chicago",
+    years_experience = 14,
+    honors = 0,
+    military = 0,
+    has_email_address = 1,
+    gender = "m",
+    race = c("white", "black")
+  ),
+  type.predict = "response"
+) |>
+  mutate(applications_per_callback = 1 / .fitted) |>
+  select(race, .fitted, applications_per_callback)
+```
+
+###
+
+Passing `type.predict = "response"` applies the inverse-logit transformation automatically to return $\hat{p}_i$ for each candidate profile. With identical qualifications, changing only the first name drops the callback probability from 8.35% to 5.53%, forcing a Black-perceived applicant to submit 50% more applications per callback (18.1 versus 12.0).
+
+### Exercise 9
+
+Logistic regression requires independent outcomes and predictors that relate linearly to $\text{logit}(p_i)$. Replace the code in that chunk so that it buckets `augment(resume_fit, type.predict = "response")` into 10 deciles with `ntile(.fitted, 10)` and summarizes `n`, `mean_pred = mean(.fitted)`, and `obs_rate = mean(received_callback)` by `bucket`, ordered by `bucket`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: logistic-regression-and-the-resume-callback-experiment-9
+#| echo: false
+learnr2::question(
+  "Logistic regression requires independent outcomes and predictors that relate linearly to logit(p_i). Replace the code in that chunk so that it buckets augment(resume_fit, type.predict = \"response\") into 10 deciles with ntile(.fitted, 10) and summarizes n, mean_pred = mean(.fitted), and obs_rate = mean(received_callback) by bucket, ordered by bucket. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: logistic-regression-and-the-resume-callback-experiment-9-answer
+#| echo: true
+augment(resume_fit, type.predict = "response") |>
+  mutate(bucket = ntile(.fitted, 10)) |>
+  summarize(
+    n = n(),
+    mean_pred = mean(.fitted),
+    obs_rate = mean(received_callback),
+    .by = bucket
+  ) |>
+  arrange(bucket)
+```
+
+###
+
+Bucketing observations by predicted probability checks calibration: if the logistic fit is reasonable, each bucket's observed callback rate should sit close to its average predicted probability. Across the 10 buckets of 487 resumes each, observed callback rates track mean predictions closely from about 4.2%–5.5% in the lowest decile to 15.5%–17.0% in the highest.
+
+### Exercise 10
+
+Start a new chunk that uses `augment(resume_fit, newdata = ..., type.predict = "response")` to plot predicted callback probability `.fitted` against `years_experience` (`1:25`) with `geom_line()`, colored by `race` and faceted by `job_city`, holding `honors = 0`, `military = 0`, `has_email_address = 1`, and `gender = "f"`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: logistic-regression-and-the-resume-callback-experiment-10
+#| echo: false
+learnr2::question(
+  "Start a new chunk that uses augment(resume_fit, newdata = ..., type.predict = \"response\") to plot predicted callback probability .fitted against years_experience (1:25) with geom_line(), colored by race and faceted by job_city, holding honors = 0, military = 0, has_email_address = 1, and gender = \"f\". Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: logistic-regression-and-the-resume-callback-experiment-10-answer
+#| echo: true
+#| fig-alt: "Faceted line chart of predicted callback probability against years of experience from 1 to 25 in Boston and Chicago, with separate curves for black and white implied race. In both cities, the white curve sits well above the black curve across the entire 25-year span, and Boston callback probabilities exceed Chicago probabilities."
+augment(
+  resume_fit,
+  newdata = expand_grid(
+    job_city = c("Boston", "Chicago"),
+    years_experience = 1:25,
+    honors = 0,
+    military = 0,
+    has_email_address = 1,
+    gender = "f",
+    race = c("black", "white")
+  ),
+  type.predict = "response"
+) |>
+  ggplot(aes(x = years_experience, y = .fitted, color = race)) +
+  geom_line() +
+  facet_wrap(~ job_city)
+```
+
+###
+
+In Chicago, an entry-level White-sounding resume (2 years of experience) has an 8.0% predicted callback chance versus 5.3% for an identical Black-sounding resume, and a Black-sounding resume needs 23 to 24 years of experience just to reach 8.0%. Although the experiment proves employer discrimination overall, it cannot pinpoint which individual non-callbacks reflect bias, illustrating why anti-discrimination laws remain hard to enforce case by case.
+
+### Exercise 11
+
+Improve the plot. Title-case `race` with `str_to_title()`, start the y-axis at 0 and format it as percentages with `label_percent()`, and move the legend below the plot. Add a Title Case title, a subtitle stating the main finding, human-readable axis and legend labels, a caption giving the profile and data source, and `theme_minimal()`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: logistic-regression-and-the-resume-callback-experiment-11
+#| echo: false
+learnr2::question(
+  "Improve the plot. Title-case race with str_to_title(), start the y-axis at 0 and format it as percentages with label_percent(), and move the legend below the plot. Add a Title Case title, a subtitle stating the main finding, human-readable axis and legend labels, a caption giving the profile and data source, and theme_minimal(). Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: logistic-regression-and-the-resume-callback-experiment-11-answer
+#| echo: true
+#| fig-alt: "Faceted line chart of predicted callback probability in percent from 1 to 25 years of experience in Boston and Chicago, colored by Black and White race implied by first name and anchored at zero on the vertical axis. In Boston, curves rise from 11.6% vs 7.8% at 1 year to 17.7% vs 12.1% at 25 years, and in Chicago from 7.8% vs 5.2% at 1 year to 12.2% vs 8.2% at 25 years."
+augment(
+  resume_fit,
+  newdata = expand_grid(
+    job_city = c("Boston", "Chicago"),
+    years_experience = 1:25,
+    honors = 0,
+    military = 0,
+    has_email_address = 1,
+    gender = "f",
+    race = c("black", "white")
+  ),
+  type.predict = "response"
+) |>
+  mutate(race = str_to_title(race)) |>
+  ggplot(aes(x = years_experience, y = .fitted, color = race)) +
+  geom_line(linewidth = 1) +
+  facet_wrap(~ job_city) +
+  scale_y_continuous(labels = label_percent(), limits = c(0, NA)) +
+  theme_minimal() +
+  theme(legend.position = "bottom") +
+  labs(
+    title = "Predicted Callback Probability by Experience, City, and Implied Race",
+    subtitle = "A Black-sounding name requires over 21 extra years of experience to match an identical White-sounding resume",
+    x = "Years of Work Experience",
+    y = "Predicted Callback Probability",
+    color = "Race Implied by First Name",
+    caption = "Source: Bertrand and Mullainathan (2004), 4,870 resumes (curves show female names with email, no honors, no military)"
+  )
+```
+
+###
+
+Even if two groups held equal rates of prejudice against one another, mathematical group imbalance causes the smaller demographic group to encounter biased reviewers far more frequently, magnifying barriers at later promotion stages as well. Across both cities, holding every credential identical, a White-sounding name raises callback probability by roughly half at every career stage.
+
+## Summary
+
+This tutorial covered [Chapter 9: Multiple and logistic regression](https://github.com/OpenIntroStat/openintro-statistics/tree/master/ch_regr_mult_and_log) from [*OpenIntro Statistics*](https://www.openintro.org/book/os/) (4th edition) by David Diez, Mine Çetinkaya-Rundel, and Christopher D Barr. You have learned how to build, select, and diagnose multiple linear regression models using adjusted $R^2$ and backward elimination, and how to model binary outcomes and callback probabilities using logistic regression.
+
+For the full randomized resume audit and its industry breakdowns, read Marianne Bertrand and Sendhil Mullainathan's 2004 *American Economic Review* article "[Are Emily and Greg More Employable Than Lakisha and Jamal? A Field Experiment on Labor Market Discrimination](https://doi.org/10.1257/0002828042002561)." For more on tidying regression models and predictions in R, read the **broom** [getting-started vignette](https://broom.tidymodels.org/articles/broom.html).
+
+Many sentences in this tutorial come from the chapter, used under the book's [CC BY-SA 3.0 license](https://creativecommons.org/licenses/by-sa/3.0/).
+
+### Exercise 1
+
+Render one last time. Commit and push.
+
+Open your repo on GitHub, click `analysis.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render one last time. Commit and push. Open your repo on GitHub, click analysis.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+Your answer should look like `https://github.com/your-github-username/multiple-logistic-regression/blob/main/analysis.qmd`.
+
+###
+
+Your analysis pairs an observational multiple regression where controlling for confounders eliminates a spurious predictor with a randomized logistic regression that isolates causal discrimination.
+
+### Exercise 2
+
+Publish your analysis to GitHub Pages. In a bash Terminal, run:
+
+```bash
+quarto publish gh-pages analysis.qmd
+```
+
+Paste the URL of your published page.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish your analysis to GitHub Pages. In a bash Terminal, run: quarto publish gh-pages analysis.qmd Paste the URL of your published page.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+Your answer should look like `https://your-github-username.github.io/multiple-logistic-regression/`.
+
+###
+
+Multiple linear regression and logistic regression share the same linear-predictor foundation, differing only in how the response scale and model selection criteria are defined.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this
+  tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "multiple-logistic-regression")
+```

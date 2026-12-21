@@ -1,0 +1,1085 @@
+---
+title: "Probability"
+subtitle: "Conditional probability and Bayes' theorem in medical data, plus portfolio risk and continuous distributions."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 3
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(tidyverse)
+library(openintro)
+library(scales)
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Chapter 3: Probability](https://github.com/OpenIntroStat/openintro-statistics/tree/master/ch_probability) from [*OpenIntro Statistics*](https://www.openintro.org/book/os/) (4th edition) by David Diez, Mine Çetinkaya-Rundel, and Christopher D Barr. You will learn how to compute joint, marginal, and conditional probabilities from contingency tables, invert conditional probabilities with Bayes' theorem, find the expected value and volatility of linear combinations of random variables, and calculate probabilities from continuous distributions.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `probability`. If you are not, create one and then connect to it.
+
+Create a new file, `analysis.qmd`, with the title `"Probability"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render analysis.qmd
+```
+
+Open `analysis.html` with Live Server (right-click it in the Explorer → **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `analysis_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named probability. If you are not, create one and then connect to it. Create a new file, analysis.qmd, with the title \"Probability\" and your name as the author. In a bash Terminal, render it: quarto render analysis.qmd Open analysis.html with Live Server (right-click it in the Explorer → Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with analysis_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+analysis_files
+```
+
+###
+
+We often frame probability in terms of a *random process* giving rise to an *outcome*. The *probability* of an outcome is the proportion of times the outcome would occur if we observed the random process an infinite number of times, and the *Law of Large Numbers* states that the observed proportion converges to that probability as more observations are collected.
+
+### Exercise 2
+
+Add a chunk to `analysis.qmd` that loads the **[tidyverse](https://www.tidyverse.org/)**, **[openintro](https://openintrostat.github.io/openintro/)**, and **[scales](https://scales.r-lib.org/)**, with `#| message: false` so the startup messages stay out of the rendered page. Add `execute: echo: false` to the YAML header. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a chunk to analysis.qmd that loads the tidyverse, openintro, and scales, with #| message: false so the startup messages stay out of the rendered page. Add execute: echo: false to the YAML header. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+#| message: false
+library(tidyverse)
+library(openintro)
+library(scales)
+```
+
+###
+
+**openintro** holds all four datasets used in this tutorial (`smallpox`, `family_college`, `fcid`, and `stocks_18`), while **scales** formats proportions and monthly stock returns as readable percentages on plot axes.
+
+## Conditional probability and Bayes' theorem
+
+In 1721, a severe smallpox outbreak swept Boston. Doctors at the time believed that inoculation, which involves exposing a person to the disease in a controlled form, could reduce the likelihood of death.
+
+### Exercise 1
+
+Add a chunk that prints `smallpox`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: conditional-probability-and-bayes-theorem-1
+#| echo: false
+learnr2::question(
+  "Add a chunk that prints smallpox. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: conditional-probability-and-bayes-theorem-1-answer
+#| echo: true
+smallpox
+```
+
+###
+
+Each row represents one of 6,224 exposed Boston residents with two variables: `result` (`lived` or `died`) and `inoculated` (`yes` or `no`). Two outcomes are called *disjoint* or *mutually exclusive* if they cannot both happen, such as `lived` and `died` for the same person.
+
+### Exercise 2
+
+In the R Terminal, run `?smallpox`. Copy and paste the Description and the Source sections.
+
+```{r}
+#| label: conditional-probability-and-bayes-theorem-2
+#| echo: false
+learnr2::question(
+  "In the R Terminal, run ?smallpox. Copy and paste the Description and the Source sections.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+Description:
+
+     A sample of 6,224 individuals from the year 1721 who were exposed
+     to smallpox in Boston.  Some of them had received a vaccine
+     (inoculated) while others had not.  Doctors at the time believed
+     that inoculation, which involves exposing a person to the disease
+     in a controlled form, could reduce the likelihood of death.
+
+Source:
+
+     Fenner F. 1988.  Smallpox and Its Eradication (History of
+     International Public Health, No. 6).  Geneva: World Health
+     Organization. ISBN 92-4-156110-6.
+```
+
+###
+
+The people of Boston self-selected whether or not to be inoculated, so these 6,224 records come from an observational study rather than a randomized experiment. Access to better medical care could influence both inoculation and survival, so the data alone cannot prove causation.
+
+### Exercise 3
+
+Replace the code in that chunk so that it counts every combination of `inoculated` and `result` in `smallpox` and adds a `joint_prob` column giving each row's share of all 6,224 residents. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: conditional-probability-and-bayes-theorem-3
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it counts every combination of inoculated and result in smallpox and adds a joint_prob column giving each row's share of all 6,224 residents. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: conditional-probability-and-bayes-theorem-3-answer
+#| echo: true
+smallpox |>
+  count(inoculated, result) |>
+  mutate(joint_prob = n / sum(n))
+```
+
+###
+
+The probability of outcomes for two or more variables is called a *joint probability*, such as `0.136` (844 of 6,224) for being uninoculated and dying. Because the four joint outcomes are disjoint, each probability lies between 0 and 1, and the four probabilities sum to 1, this table forms a valid *probability distribution*.
+
+### Exercise 4
+
+Replace the code so that it summarizes `smallpox` in one row with `p_inoculated` (the proportion inoculated), `p_died` (the overall proportion who died), and `p_lived` (the overall proportion who lived). Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: conditional-probability-and-bayes-theorem-4
+#| echo: false
+learnr2::question(
+  "Replace the code so that it summarizes smallpox in one row with p_inoculated (the proportion inoculated), p_died (the overall proportion who died), and p_lived (the overall proportion who lived). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: conditional-probability-and-bayes-theorem-4-answer
+#| echo: true
+smallpox |>
+  summarize(
+    p_inoculated = mean(inoculated == "yes"),
+    p_died = mean(result == "died"),
+    p_lived = mean(result == "lived")
+  )
+```
+
+###
+
+If a probability is based on a single variable, it is a *marginal probability*, here `0.0392` for inoculation and `0.137` for death. The *complement* of event $A$, denoted $A^c$, represents all outcomes in the *sample space* not in $A$, so $P(\text{lived}) = 1 - P(\text{died}) = 0.863$.
+
+### Exercise 5
+
+Replace the code so that for each level of `inoculated`, it computes the group size `n`, the number of deaths `died`, and the conditional probability of dying `p_died`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: conditional-probability-and-bayes-theorem-5
+#| echo: false
+learnr2::question(
+  "Replace the code so that for each level of inoculated, it computes the group size n, the number of deaths died, and the conditional probability of dying p_died. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: conditional-probability-and-bayes-theorem-5-answer
+#| echo: true
+smallpox |>
+  summarize(
+    n = n(),
+    died = sum(result == "died"),
+    p_died = mean(result == "died"),
+    .by = inoculated
+  )
+```
+
+###
+
+The *conditional probability* of outcome $A$ given condition $B$ is $P(A \mid B) = P(A \text{ and } B) / P(B)$. Among the 244 inoculated residents, mortality was `0.0246` (2.5%, or 6 deaths), nearly six times lower than the `0.141` (14.1%, or 844 deaths) rate among the 5,980 uninoculated residents.
+
+### Exercise 6
+
+Next we test whether a teenager's college attendance is independent of whether a parent holds a college degree. Replace the code so that it prints `family_college`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: conditional-probability-and-bayes-theorem-6
+#| echo: false
+learnr2::question(
+  "Next we test whether a teenager's college attendance is independent of whether a parent holds a college degree. Replace the code so that it prints family_college. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: conditional-probability-and-bayes-theorem-6-answer
+#| echo: true
+family_college
+```
+
+###
+
+`family_college` records `teen` (`college` or `not`) and `parents` (`degree` or `not`) for 792 US families. When the sample size is only a small fraction of the population (under 10%), sampled households are nearly independent of one another even when drawn without replacement.
+
+### Exercise 7
+
+Replace the code so that it summarizes `family_college` in one row with `p_teen` (proportion of teens attending college), `p_parents` (proportion of parents with a degree), `p_indep` (the product of `p_teen` and `p_parents`), `p_both` (proportion with both), and `p_either` (proportion with at least one). Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: conditional-probability-and-bayes-theorem-7
+#| echo: false
+learnr2::question(
+  "Replace the code so that it summarizes family_college in one row with p_teen (proportion of teens attending college), p_parents (proportion of parents with a degree), p_indep (the product of p_teen and p_parents), p_both (proportion with both), and p_either (proportion with at least one). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: conditional-probability-and-bayes-theorem-7-answer
+#| echo: true
+family_college |>
+  summarize(
+    p_teen = mean(teen == "college"),
+    p_parents = mean(parents == "degree"),
+    p_indep = p_teen * p_parents,
+    p_both = mean(teen == "college" & parents == "degree"),
+    p_either = mean(teen == "college" | parents == "degree")
+  )
+```
+
+###
+
+Two events $A$ and $B$ are *independent* if $P(A \text{ and } B) = P(A) \times P(B)$, which fails here because the observed joint proportion `0.292` far exceeds `0.199`. By the *General Addition Rule*, $P(A \text{ or } B) = P(A) + P(B) - P(A \text{ and } B)$, matching `0.562 + 0.354 - 0.292 = 0.624`.
+
+### Exercise 8
+
+Replace the code so that for each level of `parents` in `family_college`, it computes the family count `n` and the conditional proportion of teens attending college `p_college`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: conditional-probability-and-bayes-theorem-8
+#| echo: false
+learnr2::question(
+  "Replace the code so that for each level of parents in family_college, it computes the family count n and the conditional proportion of teens attending college p_college. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: conditional-probability-and-bayes-theorem-8-answer
+#| echo: true
+family_college |>
+  summarize(
+    n = n(),
+    p_college = mean(teen == "college"),
+    .by = parents
+  )
+```
+
+###
+
+If two events are independent, knowing the outcome of one provides no useful information about the outcome of the other. Here teens whose parents hold a degree attend college at nearly twice the rate of other teens (`0.825` versus `0.418`), and the *General Multiplication Rule* recovers $P(\text{both}) = P(\text{college} \mid \text{degree}) \times P(\text{degree}) = 0.825 \times 0.354 = 0.292$.
+
+### Exercise 9
+
+In Chapter 3's mammogram screening example, `0.0035` (0.35%) of women over 40 develop breast cancer in a given year, a mammogram detects cancer with probability `0.89` (1 minus the 11% *false negative* rate), and it gives a *false positive* with probability `0.07` among cancer-free women. Replace the code with a one-row tibble for `prevalence = 0.0035`, `sensitivity = 0.89`, and `false_pos = 0.07` that computes `p_cancer_pos`, `p_pos` (total probability of a positive screen), and `ppv` (the probability of cancer given a positive screen). Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: conditional-probability-and-bayes-theorem-9
+#| echo: false
+learnr2::question(
+  "In Chapter 3's mammogram screening example, 0.0035 (0.35%) of women over 40 develop breast cancer in a given year, a mammogram detects cancer with probability 0.89 (1 minus the 11% false negative rate), and it gives a false positive with probability 0.07 among cancer-free women. Replace the code with a one-row tibble for prevalence = 0.0035, sensitivity = 0.89, and false_pos = 0.07 that computes p_cancer_pos, p_pos (total probability of a positive screen), and ppv (the probability of cancer given a positive screen). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: conditional-probability-and-bayes-theorem-9-answer
+#| echo: true
+tibble(prevalence = 0.0035, sensitivity = 0.89, false_pos = 0.07) |>
+  mutate(
+    p_cancer_pos = prevalence * sensitivity,
+    p_pos = p_cancer_pos + (1 - prevalence) * false_pos,
+    ppv = p_cancer_pos / p_pos
+  )
+```
+
+###
+
+*Bayes' theorem* inverts $P(\text{positive} \mid \text{cancer})$ into $P(\text{cancer} \mid \text{positive})$ by dividing true positives (`0.00312`) by all positive screens (`0.0729`). When a medical condition is rare, a single positive test is not definitive because false alarms among the 99.65% without cancer leave only a `0.0427` (4.3%) chance of cancer.
+
+### Exercise 10
+
+Replace the code with a three-row tibble comparing `ppv` at `0.0035` prevalence across three test designs: the baseline screen (`89%` sensitivity, `7%` false-positive rate), a higher-sensitivity screen (`99%` sensitivity, `7%` false-positive rate), and a higher-specificity screen (`89%` sensitivity, `1%` false-positive rate). Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: conditional-probability-and-bayes-theorem-10
+#| echo: false
+learnr2::question(
+  "Replace the code with a three-row tibble comparing ppv at 0.0035 prevalence across three test designs: the baseline screen (89% sensitivity, 7% false-positive rate), a higher-sensitivity screen (99% sensitivity, 7% false-positive rate), and a higher-specificity screen (89% sensitivity, 1% false-positive rate). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: conditional-probability-and-bayes-theorem-10-answer
+#| echo: true
+tibble(
+  scenario = c("Baseline (89% sens, 93% spec)",
+               "Higher sensitivity (99% sens, 93% spec)",
+               "Higher specificity (89% sens, 99% spec)"),
+  sensitivity = c(0.89, 0.99, 0.89),
+  false_pos = c(0.07, 0.07, 0.01)
+) |>
+  mutate(
+    ppv = (0.0035 * sensitivity) /
+      (0.0035 * sensitivity + (1 - 0.0035) * false_pos)
+  )
+```
+
+###
+
+Raising sensitivity from 89% to 99% nudges positive predictive value from `0.0427` to `0.0473`, whereas cutting false positives from 7% to 1% lifts it more than fivefold to `0.238`. In low-prevalence population screening, false positives in the healthy majority dominate the denominator of Bayes' theorem.
+
+### Exercise 11
+
+Replace the code with a line plot of positive predictive value (`ppv`) against prior `prevalence` across a sequence from `0.001` to `0.25` (in steps of `0.001`), keeping sensitivity at `0.89` and the false-positive rate at `0.07`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: conditional-probability-and-bayes-theorem-11
+#| echo: false
+learnr2::question(
+  "Replace the code with a line plot of positive predictive value (ppv) against prior prevalence across a sequence from 0.001 to 0.25 (in steps of 0.001), keeping sensitivity at 0.89 and the false-positive rate at 0.07. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: conditional-probability-and-bayes-theorem-11-answer
+#| echo: true
+#| fig-alt: "Line chart of positive predictive value on the vertical axis against prior prevalence from 0.001 to 0.25 on the horizontal axis for an 89%-sensitive, 93%-specific screen. The curve rises steeply from near 0.01 at the lowest prevalences, crosses 0.50 around a prevalence of 0.073, and reaches 0.81 at a prevalence of 0.25."
+tibble(prevalence = seq(0.001, 0.25, by = 0.001)) |>
+  mutate(ppv = (0.89 * prevalence) / (0.89 * prevalence + 0.07 * (1 - prevalence))) |>
+  ggplot(aes(x = prevalence, y = ppv)) +
+  geom_line()
+```
+
+###
+
+This strategy of *updating beliefs* using Bayes' theorem is the foundation of *Bayesian statistics*. Positive predictive value crosses `0.50` only once prior prevalence reaches 7.3%, climbing past `0.80` at 25% prevalence.
+
+### Exercise 12
+
+Improve the line plot. Add a dashed horizontal line at 50%, mark and label the routine-screening point at 0.35% prevalence (4.3% positive predictive value), and format both axes as percentages. Add a title, axis labels, a subtitle that states the main finding, and a caption citing the chapter's screening parameters. Give it a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: conditional-probability-and-bayes-theorem-12
+#| echo: false
+learnr2::question(
+  "Improve the line plot. Add a dashed horizontal line at 50%, mark and label the routine-screening point at 0.35% prevalence (4.3% positive predictive value), and format both axes as percentages. Add a title, axis labels, a subtitle that states the main finding, and a caption citing the chapter's screening parameters. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: conditional-probability-and-bayes-theorem-12-answer
+#| echo: true
+#| fig-alt: "Line chart of the probability of breast cancer given a positive mammogram, in percent, against prior breast cancer prevalence from 0% to 25%, with a dashed line at 50% and a labeled point at 0.35% prevalence and 4.3% positive predictive value. At 0.35% baseline prevalence, only 4.3% of positive mammograms reflect true cancer despite 89% sensitivity."
+tibble(prevalence = seq(0.001, 0.25, by = 0.001)) |>
+  mutate(ppv = (0.89 * prevalence) / (0.89 * prevalence + 0.07 * (1 - prevalence))) |>
+  ggplot(aes(x = prevalence, y = ppv)) +
+  geom_hline(yintercept = 0.50, linetype = "dashed", color = "gray50") +
+  geom_line(linewidth = 0.9) +
+  annotate("point", x = 0.0035, y = 0.0427, size = 2.8, color = "firebrick") +
+  annotate("text", x = 0.012, y = 0.045,
+           label = "Routine screen (0.35% prior): 4.3% PPV",
+           hjust = 0, color = "firebrick", size = 3.5) +
+  scale_x_continuous(labels = scales::label_percent()) +
+  scale_y_continuous(labels = scales::label_percent(), limits = c(0, 1)) +
+  theme_minimal() +
+  labs(
+    title = "Positive Predictive Value of Mammogram Screening by Prior Prevalence",
+    subtitle = "At 0.35% baseline prevalence, only 4.3% of positive screens reflect true cancer despite 89% sensitivity",
+    x = "Prior Breast Cancer Prevalence",
+    y = "Probability of Cancer Given a Positive Screen",
+    caption = "Source: OpenIntro Statistics (4th ed.), Chapter 3 parameters (89% sensitivity, 93% specificity)"
+  )
+```
+
+###
+
+Clinicians follow an initial positive mammogram with diagnostic imaging or biopsy rather than treating immediately. Once the first positive screen updates a patient's risk from 0.35% to 4.3%, a second independent test starts much higher along the prior-prevalence axis.
+
+### Exercise 13
+
+Commit `analysis.qmd` with the message below, and push.
+
+```default
+Analyze conditional probability and Bayes screening
+```
+
+In the bash Terminal, run `git log --oneline -3`. CP/CR.
+
+```{r}
+#| label: conditional-probability-and-bayes-theorem-13
+#| echo: false
+learnr2::question(
+  "Commit analysis.qmd with the message below, and push. Analyze conditional probability and Bayes screening In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+a4c81e2 (HEAD -> main, origin/main) Analyze conditional probability and Bayes screening
+7b3f901 Initial commit
+```
+
+###
+
+Contingency tables and Bayes' theorem organize discrete categorical events such as survival, college attendance, and disease status. When an outcome is numerical, such as adult height or a monthly stock return, probability models it as a random variable.
+
+## Random variables, portfolios, and continuous densities
+
+We call a variable or process with a numerical outcome a *random variable*, denoted by a capital letter such as $X$, $Y$, or $Z$. This section computes expectations, variances, continuous interval probabilities, and portfolio volatility using US adult heights in `fcid` and 36 monthly stock returns in `stocks_18`.
+
+### Exercise 1
+
+Start a new chunk that prints `fcid`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-1
+#| echo: false
+learnr2::question(
+  "Start a new chunk that prints fcid. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-1-answer
+#| echo: true
+fcid
+```
+
+###
+
+`fcid` summarizes a weighted USDA survey sample of 3,000,000 US adults across 100 height bins of width 1 cm (with midpoints from `110.5` to `209.5` cm). Adding more bins to a large sample reveals smooth detail without volatile counts per bin.
+
+### Exercise 2
+
+Replace the code in that chunk so that it converts each height bin's adult count in `fcid` into a probability `prob` and summarizes `total_prob`, the expected height `expected_height` ($\sum x_i P(X = x_i)$), the variance `var_height` ($\sum (x_i - \mu)^2 P(X = x_i)$), and the standard deviation `sd_height` ($\sqrt{\text{Var}(X)}$). Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-2
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it converts each height bin's adult count in fcid into a probability prob and summarizes total_prob, the expected height expected_height, the variance var_height, and the standard deviation sd_height. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-2-answer
+#| echo: true
+fcid |>
+  mutate(prob = num_of_adults / sum(num_of_adults)) |>
+  summarize(
+    total_prob = sum(prob),
+    expected_height = sum(height * prob),
+    var_height = sum((height - expected_height)^2 * prob),
+    sd_height = sqrt(var_height)
+  )
+```
+
+###
+
+The *expected value* $E(X)$ (or $\mu$) is the probability-weighted sum of outcomes, acting as the distribution's center of gravity at about 170 cm. Weighting squared deviations $(x_i - \mu)^2$ by their probabilities gives the *variance* $\sigma^2$ (`109.`), whose square root is the *standard deviation* $\sigma$ (`10.5` cm).
+
+### Exercise 3
+
+Replace the code so that from `fcid`'s bin probabilities, it computes `p_180_185` (the probability an adult is between `180` and `185` cm tall), `p_all_three` (the probability three randomly chosen US adults are all in that range), and `p_none_three` (the probability none of the three are in that range). Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-3
+#| echo: false
+learnr2::question(
+  "Replace the code so that from fcid's bin probabilities, it computes p_180_185 (the probability an adult is between 180 and 185 cm tall), p_all_three (the probability three randomly chosen US adults are all in that range), and p_none_three (the probability none of the three are in that range). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-3-answer
+#| echo: true
+fcid |>
+  mutate(prob = num_of_adults / sum(num_of_adults)) |>
+  summarize(
+    p_180_185 = sum(prob[height >= 180 & height <= 185]),
+    p_all_three = p_180_185^3,
+    p_none_three = (1 - p_180_185)^3
+  )
+```
+
+###
+
+A continuous *probability density function* is a smooth curve with total area 1, where interval probabilities correspond to shaded area (`0.117` between 180 and 185 cm, giving `0.00161` for three independent adults and `0.688` for none). Under a continuous density, the probability of being *exactly* 180.000 cm is zero because a single point captures zero width, whereas a height rounded to 180 cm spans `179.5` to `180.5` cm and has positive area.
+
+### Exercise 4
+
+Now we turn to linear combinations of random variables in a stock portfolio. Replace the code so that it prints `stocks_18`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-4
+#| echo: false
+learnr2::question(
+  "Now we turn to linear combinations of random variables in a stock portfolio. Replace the code so that it prints stocks_18. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-4-answer
+#| echo: true
+stocks_18
+```
+
+###
+
+`stocks_18` contains 36 monthly decimal returns from November 2015 through October 2018 for Caterpillar (`cat`), Google (`goog`), and Exxon Mobil (`xom`). A return of `0.116` means the stock gained 11.6% that month, while `-0.0646` means a 6.46% loss.
+
+### Exercise 5
+
+Replace the code so that it reshapes `cat`, `goog`, and `xom` into long format with columns `stock` and `return`, then computes `mean_return`, `var_return`, and `sd_return` for each stock. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-5
+#| echo: false
+learnr2::question(
+  "Replace the code so that it reshapes cat, goog, and xom into long format with columns stock and return, then computes mean_return, var_return, and sd_return for each stock. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-5-answer
+#| echo: true
+stocks_18 |>
+  pivot_longer(c(cat, goog, xom), names_to = "stock", values_to = "return") |>
+  summarize(
+    mean_return = mean(return),
+    var_return = var(return),
+    sd_return = sd(return),
+    .by = stock
+  )
+```
+
+###
+
+Caterpillar posted the highest average monthly gain (`0.0204`, or 2.04%) alongside the highest monthly volatility (`0.0757`, or 7.57%), whereas Exxon Mobil averaged `0.00247` with standard deviation `0.0455` and Google sat in between (`0.0104` mean, `0.0541` standard deviation). Stacking the three stock columns into one `return` column lets **[dplyr](https://dplyr.tidyverse.org/)** (or alternatives like **[data.table](https://rdatatable.gitlab.io/data.table/)**) compute grouped summaries in a single step.
+
+### Exercise 6
+
+An equal-weight portfolio invests one-third of its capital in each stock, forming the *linear combination* $W = \frac{1}{3} X + \frac{1}{3} Y + \frac{1}{3} Z$. Replace the code so that it computes an equal-weight monthly `portfolio` return in `stocks_18` and summarizes its mean `mean_portfolio` alongside `formula_mean` (one-third of the sum of the three stocks' individual mean returns). Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-6
+#| echo: false
+learnr2::question(
+  "An equal-weight portfolio invests one-third of its capital in each stock, forming the linear combination W = (1/3)X + (1/3)Y + (1/3)Z. Replace the code so that it computes an equal-weight monthly portfolio return in stocks_18 and summarizes its mean mean_portfolio alongside formula_mean (one-third of the sum of the three stocks' individual mean returns). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-6-answer
+#| echo: true
+stocks_18 |>
+  mutate(portfolio = (cat + goog + xom) / 3) |>
+  summarize(
+    mean_portfolio = mean(portfolio),
+    formula_mean = (mean(cat) + mean(goog) + mean(xom)) / 3
+  )
+```
+
+###
+
+To compute the expected value of a linear combination $aX + bY + cZ$, plug in the expected value of each random variable: $a E(X) + b E(Y) + c E(Z)$. Both calculations equal `0.0111` (1.11% per month, or \$111 on a \$10,000 investment) because linearity of expectation always holds, whether or not the variables are independent.
+
+### Exercise 7
+
+Chapter 3 shows that when random variables are independent, $\text{Var}(w_1 X + w_2 Y + w_3 Z) = w_1^2 \text{Var}(X) + w_2^2 \text{Var}(Y) + w_3^2 \text{Var}(Z)$. Replace the code so that for the equal-weight `portfolio`, it summarizes `indep_var` (predicted variance under independence, with $w_i = 1/3$), `actual_var` (empirical variance of `portfolio`), `indep_sd`, and `actual_sd`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-7
+#| echo: false
+learnr2::question(
+  "Chapter 3 shows that when random variables are independent, Var(w1 X + w2 Y + w3 Z) = w1^2 Var(X) + w2^2 Var(Y) + w3^2 Var(Z). Replace the code so that for the equal-weight portfolio, it summarizes indep_var (predicted variance under independence, with w_i = 1/3), actual_var (empirical variance of portfolio), indep_sd, and actual_sd. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-7-answer
+#| echo: true
+stocks_18 |>
+  mutate(portfolio = (cat + goog + xom) / 3) |>
+  summarize(
+    indep_var = (var(cat) + var(goog) + var(xom)) / 9,
+    actual_var = var(portfolio),
+    indep_sd = sqrt(indep_var),
+    actual_sd = sd(portfolio)
+  )
+```
+
+###
+
+The independence formula predicts a monthly standard deviation of `0.0345` (3.45%), but the portfolio's actual monthly standard deviation was `0.0427` (4.27%), nearly a quarter higher (`0.00183` variance versus `0.00119`). Even so, `0.0427` is still less volatile than any of the three stocks held alone, including Caterpillar's `0.0757`.
+
+### Exercise 8
+
+To see why the independence formula underestimated risk, replace the code so that it summarizes `stocks_18` with the three pairwise correlations `cor_cat_goog`, `cor_cat_xom`, and `cor_goog_xom`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-8
+#| echo: false
+learnr2::question(
+  "To see why the independence formula underestimated risk, replace the code so that it summarizes stocks_18 with the three pairwise correlations cor_cat_goog, cor_cat_xom, and cor_goog_xom. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-8-answer
+#| echo: true
+stocks_18 |>
+  summarize(
+    cor_cat_goog = cor(cat, goog),
+    cor_cat_xom = cor(cat, xom),
+    cor_goog_xom = cor(goog, xom)
+  )
+```
+
+###
+
+Stock prices usually move up or down together during market-wide swings, so they are not independent. Caterpillar co-moved noticeably with both Google (`0.343`) and Exxon Mobil (`0.383`), while Google and Exxon Mobil had a smaller positive correlation (`0.0503`).
+
+### Exercise 9
+
+When random variables covary, $\text{Var}(w_1 X + w_2 Y + w_3 Z)$ adds $2 w_1 w_2 \text{Cov}(X, Y) + 2 w_1 w_3 \text{Cov}(X, Z) + 2 w_2 w_3 \text{Cov}(Y, Z)$ to the independent-variance sum. Replace the code so that for the equal-weight `portfolio`, it summarizes `indep_var`, `cov_term` (the sum of the three weighted covariance terms), `exact_var` (`indep_var + cov_term`), and `actual_var`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-9
+#| echo: false
+learnr2::question(
+  "When random variables covary, Var(w1 X + w2 Y + w3 Z) adds 2 w1 w2 Cov(X, Y) + 2 w1 w3 Cov(X, Z) + 2 w2 w3 Cov(Y, Z) to the independent-variance sum. Replace the code so that for the equal-weight portfolio, it summarizes indep_var, cov_term (the sum of the three weighted covariance terms), exact_var (indep_var + cov_term), and actual_var. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-9-answer
+#| echo: true
+stocks_18 |>
+  mutate(portfolio = (cat + goog + xom) / 3) |>
+  summarize(
+    indep_var = (var(cat) + var(goog) + var(xom)) / 9,
+    cov_term = 2 * (cov(cat, goog) + cov(cat, xom) + cov(goog, xom)) / 9,
+    exact_var = indep_var + cov_term,
+    actual_var = var(portfolio)
+  )
+```
+
+###
+
+Adding the positive covariance term (`0.000633`) to `indep_var` (`0.00119`) yields `0.00183`, matching `actual_var` (`0.00183`) identically. Positive covariances prevent gains in one stock from consistently offsetting losses in another.
+
+### Exercise 10
+
+Check the independence benchmark by simulation. Replace the code so that it sets the random seed to `1`, simulates 5,000 hypothetical 36-month histories by shuffling `cat`, `goog`, and `xom` independently, computes the equal-weight portfolio standard deviation in each simulation, and summarizes `sim_mean_sd`, `actual_sd`, and `prop_at_least_actual` (the share of independent simulations with volatility at least `actual_sd`). Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-10
+#| echo: false
+learnr2::question(
+  "Check the independence benchmark by simulation. Replace the code so that it sets the random seed to 1, simulates 5,000 hypothetical 36-month histories by shuffling cat, goog, and xom independently, computes the equal-weight portfolio standard deviation in each simulation, and summarizes sim_mean_sd, actual_sd, and prop_at_least_actual (the share of independent simulations with volatility at least actual_sd). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-10-answer
+#| echo: true
+set.seed(1)
+tibble(
+  sim_sd = replicate(
+    5000,
+    sd((sample(stocks_18$cat) + sample(stocks_18$goog) + sample(stocks_18$xom)) / 3)
+  )
+) |>
+  summarize(
+    sim_mean_sd = mean(sim_sd),
+    actual_sd = sd((stocks_18$cat + stocks_18$goog + stocks_18$xom) / 3),
+    prop_at_least_actual = mean(sim_sd >= actual_sd)
+  )
+```
+
+###
+
+Breaking the calendar alignment across months makes the three return streams independent, and their simulated mean standard deviation (`0.0344`) matches the theoretical formula (`0.0345`). Only `0.0026` (13 of 5,000) of shuffled independent histories reached the real portfolio's `0.0427` volatility.
+
+### Exercise 11
+
+Replace the code so that it adds the equal-weight `portfolio` column to `stocks_18`, sorts rows from lowest to highest `portfolio` return, and displays the 5 worst months. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-11
+#| echo: false
+learnr2::question(
+  "Replace the code so that it adds the equal-weight portfolio column to stocks_18, sorts rows from lowest to highest portfolio return, and displays the 5 worst months. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-11-answer
+#| echo: true
+stocks_18 |>
+  mutate(portfolio = (cat + goog + xom) / 3) |>
+  arrange(portfolio) |>
+  slice_head(n = 5)
+```
+
+###
+
+In the worst month (`2018-09-01`), all three stocks fell simultaneously: Caterpillar lost `20.4%`, Google lost `9.8%`, and Exxon Mobil lost `6.3%`, pulling the equal-weight portfolio down `12.2%`. Diversifying still softened Caterpillar's `20.4%` drop by more than 8 percentage points, yet synchronized market selloffs keep portfolio risk above the independent benchmark.
+
+### Exercise 12
+
+Replace the code so that it adds the equal-weight `portfolio` column to `stocks_18`, reshapes `cat`, `goog`, `xom`, and `portfolio` into long format, and plots horizontal boxplots with overlaid points of the 36 monthly returns for each series. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-12
+#| echo: false
+learnr2::question(
+  "Replace the code so that it adds the equal-weight portfolio column to stocks_18, reshapes cat, goog, xom, and portfolio into long format, and plots horizontal boxplots with overlaid points of the 36 monthly returns for each series. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-12-answer
+#| echo: true
+#| fig-alt: "Horizontal boxplots with overlaid points showing 36 monthly decimal returns for cat, goog, portfolio, and xom. Caterpillar has the widest spread from -0.204 to 0.155, while portfolio has the tightest interquartile box alongside one left-tail outlier at -0.122."
+stocks_18 |>
+  mutate(portfolio = (cat + goog + xom) / 3) |>
+  pivot_longer(c(cat, goog, xom, portfolio), names_to = "series", values_to = "return") |>
+  ggplot(aes(x = return, y = series)) +
+  geom_boxplot(outlier.shape = NA, width = 0.4) +
+  geom_point(alpha = 0.5)
+```
+
+###
+
+**[ggplot2](https://ggplot2.tidyverse.org/)** draws both the quartiles and all 36 individual months, mirroring Chapter 3's boxplot-and-dotplot view of portfolio fluctuations. The `portfolio` box is visibly narrower than `cat`, `goog`, and `xom`, apart from the synchronized `-0.122` selloff month on the left.
+
+### Exercise 13
+
+Improve the plot. Give the four series readable labels (`"Caterpillar"`, `"Google"`, `"Exxon Mobil"`, and `"Equal-Weight Portfolio"`) ordered from lowest to highest volatility, add a dashed vertical line at 0%, and format the x-axis as percentages. Add a title, axis labels, a subtitle stating how portfolio volatility compares with both Caterpillar alone and the independent-stock prediction, and a caption naming the source and date range. Give it a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-13
+#| echo: false
+learnr2::question(
+  "Improve the plot. Give the four series readable labels (\"Caterpillar\", \"Google\", \"Exxon Mobil\", and \"Equal-Weight Portfolio\") ordered from lowest to highest volatility, add a dashed vertical line at 0%, and format the x-axis as percentages. Add a title, axis labels, a subtitle stating how portfolio volatility compares with both Caterpillar alone and the independent-stock prediction, and a caption naming the source and date range. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: random-variables-portfolios-and-continuous-densities-13-answer
+#| echo: true
+#| fig-alt: "Horizontal boxplots with overlaid points of 36 monthly percentage returns from November 2015 to October 2018 for Caterpillar, Google, Exxon Mobil, and the Equal-Weight Portfolio, with a dashed line at 0%. Diversifying cuts monthly volatility to 4.3% (below Caterpillar's 7.6%), though positive stock co-movement keeps risk above the 3.5% independence prediction."
+stocks_18 |>
+  mutate(portfolio = (cat + goog + xom) / 3) |>
+  pivot_longer(c(cat, goog, xom, portfolio), names_to = "series", values_to = "return") |>
+  mutate(
+    series = factor(
+      series,
+      levels = c("portfolio", "xom", "goog", "cat"),
+      labels = c("Equal-Weight Portfolio", "Exxon Mobil", "Google", "Caterpillar")
+    ),
+    series = fct_reorder(series, return, .fun = sd)
+  ) |>
+  ggplot(aes(x = return, y = series)) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "gray50") +
+  geom_boxplot(outlier.shape = NA, width = 0.4, fill = "steelblue", alpha = 0.25) +
+  geom_point(alpha = 0.55, size = 2) +
+  scale_x_continuous(labels = scales::label_percent()) +
+  theme_minimal() +
+  labs(
+    title = "Monthly Stock and Portfolio Returns, November 2015 to October 2018",
+    subtitle = "Diversifying cuts volatility to 4.3% SD (vs. 7.6% for Caterpillar), above the 3.5% independent model",
+    x = "Monthly Return",
+    y = NULL,
+    caption = "Source: Yahoo! Finance via openintro (36 monthly observations)"
+  )
+```
+
+###
+
+Diversification across sectors narrows monthly return swings below every constituent stock, yet market-wide shocks move all three stocks in the same direction. Whenever random variables are positively correlated, the naive independent variance formula understates true risk.
+
+## Summary
+
+This tutorial covered [Chapter 3: Probability](https://github.com/OpenIntroStat/openintro-statistics/tree/master/ch_probability) from [*OpenIntro Statistics*](https://www.openintro.org/book/os/) (4th edition) by David Diez, Mine Çetinkaya-Rundel, and Christopher D Barr. You have learned how to compute joint, marginal, and conditional probabilities from contingency tables, invert conditional probabilities with Bayes' theorem, find the expected value and volatility of linear combinations of random variables, and calculate probabilities from continuous distributions.
+
+For the historical Boston outbreak records analyzed in this tutorial, see Frank Fenner and colleagues' World Health Organization monograph [*Smallpox and Its Eradication*](https://iris.who.int/handle/10665/39485). For the theory of portfolio variance when asset returns covary, read Harry Markowitz's "[Portfolio Selection](https://doi.org/10.2307/2975974)" in *The Journal of Finance*.
+
+Many sentences in this tutorial come from the chapter, used under the book's [CC BY-SA 3.0 license](https://creativecommons.org/licenses/by-sa/3.0/).
+
+### Exercise 1
+
+Render one last time. Commit and push.
+
+Open your repo on GitHub, click `analysis.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render one last time. Commit and push. Open your repo on GitHub, click analysis.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+Your answer should look like `https://github.com/your-github-username/probability/blob/main/analysis.qmd`.
+
+###
+
+Your page pairs a medical screening curve built from Bayes' theorem with an empirical test of portfolio diversification across 36 months of market returns.
+
+### Exercise 2
+
+Publish your analysis to GitHub Pages. In a bash Terminal, run:
+
+```bash
+quarto publish gh-pages analysis.qmd
+```
+
+Paste the URL of your published page.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish your analysis to GitHub Pages. In a bash Terminal, run: quarto publish gh-pages analysis.qmd Paste the URL of your published page.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+Your answer should look like `https://your-github-username.github.io/probability/`.
+
+###
+
+Whether evaluating a diagnostic test or a stock portfolio, checking independence and base rates prevents costly misreadings of probability.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this
+  tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "probability")
+```

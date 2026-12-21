@@ -1,0 +1,1093 @@
+---
+title: "Inference for Categorical Data"
+subtitle: "Comparing two proportions in clinical trials, and chi-square tests for one-way and two-way tables."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 6
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(out.width = "90%")
+library(tidyverse)
+library(openintro)
+library(scales)
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Chapter 6: Inference for categorical data](https://github.com/OpenIntroStat/openintro-statistics/tree/master/ch_inference_for_props) from [*OpenIntro Statistics*](https://www.openintro.org/book/os/) (4th edition) by David Diez, Mine Çetinkaya-Rundel, and Christopher D Barr. You will learn how to choose sample sizes for a target margin of error, how to compare two proportions with unpooled confidence intervals and pooled Z-tests, and how to test goodness of fit and independence in contingency tables using the chi-square distribution.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `inference-categorical`. If you are not, create one and then connect to it.
+
+Create a new file, `analysis.qmd`, with the title `"Inference for Categorical Data"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render analysis.qmd
+```
+
+Open `analysis.html` with Live Server (right-click it in the Explorer → **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `analysis_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named inference-categorical. If you are not, create one and then connect to it. Create a new file, analysis.qmd, with the title \"Inference for Categorical Data\" and your name as the author. In a bash Terminal, render it: quarto render analysis.qmd Open analysis.html with Live Server (right-click it in the Explorer → Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with analysis_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+analysis_files
+```
+
+###
+
+A sample proportion $\hat{p}$ can be modeled using a normal distribution when the sample observations are independent and the *success-failure condition* holds, meaning at least 10 expected successes and 10 expected failures. For confidence intervals we check that condition and compute the standard error with $\hat{p}$, whereas for hypothesis tests we substitute the null proportion $p_0$.
+
+### Exercise 2
+
+Add a chunk to `analysis.qmd` that loads the **[tidyverse](https://www.tidyverse.org/)**, **[openintro](https://openintrostat.github.io/openintro/)**, and **[scales](https://scales.r-lib.org/)**, with `#| message: false` so the startup messages stay out of the rendered page. Add `execute: echo: false` to the YAML header. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a chunk to analysis.qmd that loads the tidyverse, openintro, and scales, with #| message: false so the startup messages stay out of the rendered page. Add execute: echo: false to the YAML header. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+#| message: false
+library(tidyverse)
+library(openintro)
+library(scales)
+```
+
+###
+
+**openintro** holds all five datasets analyzed in this chapter: `cpr` and `mammogram` for comparing two clinical-trial proportions, `jury` for one-way goodness of fit, and `ask` and `diabetes2` for two-way independence tests.
+
+## Comparing two proportions and planning sample sizes
+
+Like a single proportion $\hat{p}$, the difference of two sample proportions $\hat{p}_1 - \hat{p}_2$ follows a nearly normal sampling distribution when observations are independent within and between groups and both groups meet the success-failure condition. This section compares a 90-patient cardiopulmonary resuscitation (CPR) trial with an 89,835-woman mammography screening trial to see how sample size governs what a confidence interval and hypothesis test can conclude.
+
+### Exercise 1
+
+Add a chunk to `analysis.qmd` that prints `cpr`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: comparing-two-proportions-and-planning-sample-sizes-1
+#| echo: false
+learnr2::question(
+  "Add a chunk to analysis.qmd that prints cpr. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: comparing-two-proportions-and-planning-sample-sizes-1-answer
+#| echo: true
+cpr
+```
+
+###
+
+Each of the 90 rows represents a heart-attack patient who underwent CPR and was admitted to a hospital. Patients were randomly divided into a `treatment` group receiving a blood thinner or a `control` group receiving no blood thinner, and `outcome` records whether each patient survived for at least 24 hours.
+
+### Exercise 2
+
+Replace the code in that chunk so that it summarizes `cpr` by `group`, reporting group size `n`, `survived`, `died`, and `prop_survived`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: comparing-two-proportions-and-planning-sample-sizes-2
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it summarizes cpr by group, reporting group size n, survived, died, and prop_survived. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: comparing-two-proportions-and-planning-sample-sizes-2-answer
+#| echo: true
+cpr |>
+  summarize(
+    n = n(),
+    survived = sum(outcome == "survived"),
+    died = sum(outcome == "died"),
+    prop_survived = mean(outcome == "survived"),
+    .by = group
+  )
+```
+
+###
+
+Random assignment satisfies *extended independence* within and between the two arms, and all four outcome counts (`11`, `39`, `14`, and `26`) are at least 10, satisfying the success-failure condition in both groups. Survival was `0.35` (`14 / 40`) with the blood thinner versus `0.22` (`11 / 50`) in the control group, a point estimate of $\hat{p}_t - \hat{p}_c = 0.13$.
+
+### Exercise 3
+
+Replace the code in that chunk so that it computes the point estimate `diff` (`treatment` survival minus `control` survival), the unpooled standard error `se_unpooled`, the 90% confidence interval (`ci90_low`, `ci90_high`), and the 95% confidence interval (`ci95_low`, `ci95_high`), all rounded to 3 decimal places. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: comparing-two-proportions-and-planning-sample-sizes-3
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it computes the point estimate diff (treatment survival minus control survival), the unpooled standard error se_unpooled, the 90% confidence interval (ci90_low, ci90_high), and the 95% confidence interval (ci95_low, ci95_high), all rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: comparing-two-proportions-and-planning-sample-sizes-3-answer
+#| echo: true
+cpr |>
+  summarize(
+    p_trt = mean(outcome[group == "treatment"] == "survived"),
+    n_trt = sum(group == "treatment"),
+    p_ctrl = mean(outcome[group == "control"] == "survived"),
+    n_ctrl = sum(group == "control")
+  ) |>
+  mutate(
+    diff = p_trt - p_ctrl,
+    se_unpooled = sqrt(p_trt * (1 - p_trt) / n_trt + p_ctrl * (1 - p_ctrl) / n_ctrl),
+    ci90_low = diff - qnorm(0.95) * se_unpooled,
+    ci90_high = diff + qnorm(0.95) * se_unpooled,
+    ci95_low = diff - qnorm(0.975) * se_unpooled,
+    ci95_high = diff + qnorm(0.975) * se_unpooled
+  ) |>
+  select(diff, se_unpooled, ci90_low, ci90_high, ci95_low, ci95_high) |>
+  mutate(across(everything(), \(x) round(x, 3)))
+```
+
+###
+
+Because the variance of a difference of independent random variables equals the sum of their variances, the unpooled standard error is $\sqrt{SE_1^2 + SE_2^2} = 0.095$. Both the chapter's 90% interval (`-0.027` to `0.287`) and the 95% interval (`-0.057` to `0.317`) contain `0`, so we do not have enough information to say whether blood thinners help or harm CPR patients.
+
+### Exercise 4
+
+When testing $H_0: p_1 - p_2 = 0$, the two proportions are equal under the null hypothesis, so we combine both arms into a single *pooled proportion* $\hat{p}_{\text{pooled}}$ to estimate the standard error. Replace the code in that chunk so that it computes `p_pooled`, `diff`, `se_pooled`, the test statistic `z`, and the two-sided `p_value` for `cpr`, rounded to 3 decimal places. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: comparing-two-proportions-and-planning-sample-sizes-4
+#| echo: false
+learnr2::question(
+  "When testing H_0: p_1 - p_2 = 0, the two proportions are equal under the null hypothesis, so we combine both arms into a single pooled proportion p_pooled to estimate the standard error. Replace the code in that chunk so that it computes p_pooled, diff, se_pooled, the test statistic z, and the two-sided p_value for cpr, rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: comparing-two-proportions-and-planning-sample-sizes-4-answer
+#| echo: true
+cpr |>
+  summarize(
+    p_trt = mean(outcome[group == "treatment"] == "survived"),
+    n_trt = sum(group == "treatment"),
+    p_ctrl = mean(outcome[group == "control"] == "survived"),
+    n_ctrl = sum(group == "control"),
+    p_pooled = mean(outcome == "survived")
+  ) |>
+  mutate(
+    diff = p_trt - p_ctrl,
+    se_pooled = sqrt(p_pooled * (1 - p_pooled) * (1 / n_trt + 1 / n_ctrl)),
+    z = diff / se_pooled,
+    p_value = 2 * pnorm(-abs(z))
+  ) |>
+  select(p_pooled, diff, se_pooled, z, p_value) |>
+  mutate(across(everything(), \(x) round(x, 3)))
+```
+
+###
+
+When the null hypothesis states that the proportions are equal, we use the *pooled proportion* $\hat{p}_{\text{pooled}} = (14 + 11) / 90 = 0.278$ to check expected counts and calculate the standard error (`0.095`). Even though survival was 13 percentage points higher in the treatment arm, $Z = 1.368$ gives a two-sided p-value of `0.171`, failing to reject $H_0$ at $\alpha = 0.05$.
+
+### Exercise 5
+
+Check the normal approximation by simulating 10,000 two-arm trials under $H_0$ where both arms (`n = 40` and `n = 50`) share survival probability `25 / 90`. Replace the code in that chunk so that it sets the seed to 1 (`set.seed(1)`), simulates 10,000 null differences with `rbinom()`, and summarizes their mean (`mean_null`), standard deviation (`sd_null`), and two-sided tail proportion (`p_value_sim`) at or beyond `14 / 40 - 11 / 50`, rounded to 3 decimal places. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: comparing-two-proportions-and-planning-sample-sizes-5
+#| echo: false
+learnr2::question(
+  "Check the normal approximation by simulating 10,000 two-arm trials under H_0 where both arms (n = 40 and n = 50) share survival probability 25 / 90. Replace the code in that chunk so that it sets the seed to 1 (set.seed(1)), simulates 10,000 null differences with rbinom(), and summarizes their mean (mean_null), standard deviation (sd_null), and two-sided tail proportion (p_value_sim) at or beyond 14 / 40 - 11 / 50, rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: comparing-two-proportions-and-planning-sample-sizes-5-answer
+#| echo: true
+set.seed(1)
+p_pool <- 25 / 90
+tibble(
+  diff_null = rbinom(10000, 40, p_pool) / 40 - rbinom(10000, 50, p_pool) / 50
+) |>
+  summarize(
+    mean_null = round(mean(diff_null), 3),
+    sd_null = round(sd(diff_null), 3),
+    p_value_sim = round(mean(abs(diff_null) >= (14 / 40 - 11 / 50)), 3)
+  )
+```
+
+###
+
+The simulated null distribution centers at `0` with a standard deviation of `0.095` and a two-sided tail probability of `0.180`, closely confirming the normal formula's standard error (`0.095`) and p-value (`0.171`). With only 90 patients total, natural sampling noise spans nearly 10 percentage points in standard error, masking even a sizable clinical effect.
+
+### Exercise 6
+
+Before collecting data, researchers choose a sample size large enough to keep the *margin of error* ($z^{\star} \times SE$) below a target bound at 95% confidence. Replace the code in that chunk with a 3-row tibble that uses `ceiling()` and `qnorm(0.975)` to find the minimum sample size `min_n` for three 95%-confidence designs: a campus \$200 stadium-fee poll with no prior estimate (`p_est = 0.50`, `groups = 1`, `target_me = 0.04`), a monthly payday-loan poll (`p_est = 0.70`, `groups = 1`, `target_me = 0.05`), and an equal-arm follow-up CPR trial (`p_est = 25 / 90`, `groups = 2`, `target_me = 0.05` per-group size). Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: comparing-two-proportions-and-planning-sample-sizes-6
+#| echo: false
+learnr2::question(
+  "Before collecting data, researchers choose a sample size large enough to keep the margin of error (z* x SE) below a target bound at 95% confidence. Replace the code in that chunk with a 3-row tibble that uses ceiling() and qnorm(0.975) to find the minimum sample size min_n for three 95%-confidence designs: a campus $200 stadium-fee poll with no prior estimate (p_est = 0.50, groups = 1, target_me = 0.04), a monthly payday-loan poll (p_est = 0.70, groups = 1, target_me = 0.05), and an equal-arm follow-up CPR trial (p_est = 25 / 90, groups = 2, target_me = 0.05 per-group size). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: comparing-two-proportions-and-planning-sample-sizes-6-answer
+#| echo: true
+tibble(
+  study = c("Stadium fee poll (worst case)", "Monthly payday poll", "Two-arm CPR trial (per group)"),
+  p_est = round(c(0.50, 0.70, 25 / 90), 3),
+  groups = c(1, 1, 2),
+  target_me = c(0.04, 0.05, 0.05),
+  min_n = ceiling(groups * qnorm(0.975)^2 * c(0.50, 0.70, 25 / 90) *
+                    (1 - c(0.50, 0.70, 25 / 90)) / target_me^2)
+)
+```
+
+###
+
+Because $p(1 - p)$ is largest at $0.5$, we plug in the *worst case value* $p = 0.5$ when no prior estimate exists and always round up, giving `601` students for a $\pm 0.04$ margin of error versus `323` borrowers when using a prior estimate of `0.70` at $\pm 0.05$. Narrowing a two-arm CPR trial's 95% margin of error to $\pm 0.05$ would require at least `617` patients per group (`1,234` total), more than thirteen times the original 90-patient study.
+
+### Exercise 7
+
+Now inspect a clinical trial at massive scale. Replace the code in that chunk so that it prints `mammogram`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: comparing-two-proportions-and-planning-sample-sizes-7
+#| echo: false
+learnr2::question(
+  "Now inspect a clinical trial at massive scale. Replace the code in that chunk so that it prints mammogram. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: comparing-two-proportions-and-planning-sample-sizes-7-answer
+#| echo: true
+mammogram
+```
+
+###
+
+In the Canadian National Breast Screening Study, `89,835` women were randomized to five years of annual mammograms (`mammogram`) or standard non-mammogram physical breast exams (`control`), then followed for an additional 25 years to record whether each participant died of breast cancer (`breast_cancer_death`).
+
+### Exercise 8
+
+Replace the code in that chunk so that it summarizes `mammogram` by `treatment`, reporting group size `n`, `deaths` (`breast_cancer_death == "yes"`), `survived` (`breast_cancer_death == "no"`), and `prop_death` rounded to 4 decimal places. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: comparing-two-proportions-and-planning-sample-sizes-8
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it summarizes mammogram by treatment, reporting group size n, deaths (breast_cancer_death == \"yes\"), survived (breast_cancer_death == \"no\"), and prop_death rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: comparing-two-proportions-and-planning-sample-sizes-8-answer
+#| echo: true
+mammogram |>
+  summarize(
+    n = n(),
+    deaths = sum(breast_cancer_death == "yes"),
+    survived = sum(breast_cancer_death == "no"),
+    prop_death = round(mean(breast_cancer_death == "yes"), 4),
+    .by = treatment
+  )
+```
+
+###
+
+Exactly `500` of `44,925` women in the mammogram group (`0.0111`) and `505` of `44,910` women in the control group (`0.0112`) died from breast cancer during follow-up. Because participants were randomized and all expected counts exceed `500`, both extended independence and the success-failure condition easily hold.
+
+### Exercise 9
+
+Replace the code in that chunk so that it computes `p_pooled`, `diff` (`mammogram` death rate minus `control` death rate), `se_pooled`, `z`, the two-sided `p_value`, and the unpooled 95% confidence interval (`ci95_low`, `ci95_high`) for `mammogram`, rounded to 4 decimal places. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: comparing-two-proportions-and-planning-sample-sizes-9
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it computes p_pooled, diff (mammogram death rate minus control death rate), se_pooled, z, the two-sided p_value, and the unpooled 95% confidence interval (ci95_low, ci95_high) for mammogram, rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: comparing-two-proportions-and-planning-sample-sizes-9-answer
+#| echo: true
+mammogram |>
+  summarize(
+    p_mgm = mean(breast_cancer_death[treatment == "mammogram"] == "yes"),
+    n_mgm = sum(treatment == "mammogram"),
+    p_ctrl = mean(breast_cancer_death[treatment == "control"] == "yes"),
+    n_ctrl = sum(treatment == "control"),
+    p_pooled = mean(breast_cancer_death == "yes")
+  ) |>
+  mutate(
+    diff = p_mgm - p_ctrl,
+    se_pooled = sqrt(p_pooled * (1 - p_pooled) * (1 / n_mgm + 1 / n_ctrl)),
+    z = diff / se_pooled,
+    p_value = 2 * pnorm(-abs(z)),
+    se_unpooled = sqrt(p_mgm * (1 - p_mgm) / n_mgm + p_ctrl * (1 - p_ctrl) / n_ctrl),
+    ci95_low = diff - qnorm(0.975) * se_unpooled,
+    ci95_high = diff + qnorm(0.975) * se_unpooled
+  ) |>
+  select(p_pooled, diff, se_pooled, z, p_value, ci95_low, ci95_high) |>
+  mutate(across(everything(), \(x) round(x, 4)))
+```
+
+###
+
+With `89,835` participants and $\hat{p}_{\text{pooled}} = 0.0112$, the standard error shrinks to `0.0007`, giving $Z = -0.164$ ($p = 0.870$) and a 95% confidence interval from `-0.0015` to `0.0013` (`-0.15%` to `+0.13%`). Unlike `cpr`, failing to reject $H_0$ here shows that any true mortality effect is tiny, while the study's authors also warned that mammograms increased *overdiagnosis* and unnecessary treatment of cancers that would never cause symptoms.
+
+### Exercise 10
+
+Compare both trials side by side. Replace the code in that chunk so that it combines `cpr` (24-hour survival difference) and `mammogram` (25-year breast-cancer death difference) with `bind_rows()`, computes each trial's point estimate `diff` and unpooled 95% confidence interval (`ci_low`, `ci_high`), and plots `trial` on the y-axis against `diff` on the x-axis using `geom_pointrange()`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: comparing-two-proportions-and-planning-sample-sizes-10
+#| echo: false
+learnr2::question(
+  "Compare both trials side by side. Replace the code in that chunk so that it combines cpr (24-hour survival difference) and mammogram (25-year breast-cancer death difference) with bind_rows(), computes each trial's point estimate diff and unpooled 95% confidence interval (ci_low, ci_high), and plots trial on the y-axis against diff on the x-axis using geom_pointrange(). Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: comparing-two-proportions-and-planning-sample-sizes-10-answer
+#| echo: true
+#| fig-alt: "Point-and-interval chart of treatment-minus-control proportion differences for cpr and mammogram. The cpr interval stretches widely from -0.057 to 0.317 around 0.13, whereas the mammogram interval at -0.0001 is narrower than the plotted dot at 0."
+bind_rows(
+  cpr |>
+    summarize(
+      trial = "cpr",
+      p_1 = mean(outcome[group == "treatment"] == "survived"),
+      n_1 = sum(group == "treatment"),
+      p_2 = mean(outcome[group == "control"] == "survived"),
+      n_2 = sum(group == "control")
+    ),
+  mammogram |>
+    summarize(
+      trial = "mammogram",
+      p_1 = mean(breast_cancer_death[treatment == "mammogram"] == "yes"),
+      n_1 = sum(treatment == "mammogram"),
+      p_2 = mean(breast_cancer_death[treatment == "control"] == "yes"),
+      n_2 = sum(treatment == "control")
+    )
+) |>
+  mutate(
+    diff = p_1 - p_2,
+    se = sqrt(p_1 * (1 - p_1) / n_1 + p_2 * (1 - p_2) / n_2),
+    ci_low = diff - qnorm(0.975) * se,
+    ci_high = diff + qnorm(0.975) * se
+  ) |>
+  ggplot(aes(x = diff, y = trial, xmin = ci_low, xmax = ci_high)) +
+  geom_pointrange()
+```
+
+###
+
+Both 95% confidence intervals cross `0`, so both hypothesis tests yield $p > 0.05$, yet the chart exposes two completely different scientific conclusions. The `cpr` interval spans `37.4` percentage points of uncertainty, whereas the `mammogram` interval spans less than `0.3` percentage points and is narrower than the dot itself.
+
+### Exercise 11
+
+Improve the point-and-interval plot. Give each trial a descriptive label with its outcome and sample size, add a dashed vertical reference line at `0`, add text labels above each point showing the percentage-point estimate and 95% bounds, and format the x-axis with `label_percent()`. Add a title, human-readable axis labels, a subtitle stating the main contrast, and a caption citing the two trials. Use a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: comparing-two-proportions-and-planning-sample-sizes-11
+#| echo: false
+learnr2::question(
+  "Improve the point-and-interval plot. Give each trial a descriptive label with its outcome and sample size, add a dashed vertical reference line at 0, add text labels above each point showing the percentage-point estimate and 95% bounds, and format the x-axis with label_percent(). Add a title, human-readable axis labels, a subtitle stating the main contrast, and a caption citing the two trials. Use a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: comparing-two-proportions-and-planning-sample-sizes-11-answer
+#| echo: true
+#| fig-alt: "Point-and-interval chart comparing 95% confidence intervals for treatment-minus-control outcome differences in two clinical trials, with a dashed vertical reference line at 0%. The 90-patient CPR blood-thinner trial estimates +13.00% survival [-5.72%, +31.72%], while the 89,835-woman mammogram trial estimates -0.01% breast-cancer mortality [-0.15%, +0.13%]."
+bind_rows(
+  cpr |>
+    summarize(
+      trial = "CPR Blood Thinner\n(24-hr survival, n = 90)",
+      p_1 = mean(outcome[group == "treatment"] == "survived"),
+      n_1 = sum(group == "treatment"),
+      p_2 = mean(outcome[group == "control"] == "survived"),
+      n_2 = sum(group == "control")
+    ),
+  mammogram |>
+    summarize(
+      trial = "Mammogram Screening\n(25-yr BC death, n = 89,835)",
+      p_1 = mean(breast_cancer_death[treatment == "mammogram"] == "yes"),
+      n_1 = sum(treatment == "mammogram"),
+      p_2 = mean(breast_cancer_death[treatment == "control"] == "yes"),
+      n_2 = sum(treatment == "control")
+    )
+) |>
+  mutate(
+    diff = p_1 - p_2,
+    se = sqrt(p_1 * (1 - p_1) / n_1 + p_2 * (1 - p_2) / n_2),
+    ci_low = diff - qnorm(0.975) * se,
+    ci_high = diff + qnorm(0.975) * se,
+    ci_label = sprintf("%+.2f%% [%+.2f%%, %+.2f%%]", 100 * diff, 100 * ci_low, 100 * ci_high)
+  ) |>
+  ggplot(aes(x = diff, y = trial, xmin = ci_low, xmax = ci_high)) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "gray50") +
+  geom_pointrange() +
+  geom_text(aes(label = ci_label), vjust = -1.2, size = 3.5) +
+  scale_x_continuous(labels = label_percent(), limits = c(-0.12, 0.36)) +
+  theme_minimal() +
+  labs(
+    title = "Estimated Treatment Effects and 95% Confidence Intervals",
+    subtitle = "Small n leaves CPR inconclusive (+13.00%), while large n rules out a mammogram effect (-0.01%)",
+    x = "Difference in Outcome Proportion (Treatment Minus Control)",
+    y = "Clinical Trial",
+    caption = "Sources: Bottiger et al. (2001) and Miller et al. (2014)"
+  )
+```
+
+###
+
+A p-value alone only asks whether zero is plausible, whereas a confidence interval shows the full range of plausible treatment effects. Pairing both reveals why `cpr` needs a larger follow-up trial while `mammogram` already pins any 25-year mortality difference within `[-0.15%, +0.13%]`.
+
+### Exercise 12
+
+Commit `analysis.qmd` with the message below, and push.
+
+```default
+Compare two proportions in clinical trials
+```
+
+In the bash Terminal, run `git log --oneline -3`. CP/CR.
+
+```{r}
+#| label: comparing-two-proportions-and-planning-sample-sizes-12
+#| echo: false
+learnr2::question(
+  "Commit analysis.qmd with the message below, and push. Compare two proportions in clinical trials In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+8c4a1e2 (HEAD -> main, origin/main) Compare two proportions in clinical trials
+4d19b0a Initial commit
+```
+
+###
+
+Normal Z-methods compare at most two groups on a binary outcome. When a categorical variable has three or more bins or spans a multi-row, multi-column table, we examine all cells simultaneously with a chi-square test.
+
+## Chi-square tests for one-way and two-way tables
+
+A one-way table records counts across $k$ categories of a single variable, whereas a two-way table records counts for combinations of outcomes across two categorical variables. Both settings use the same chi-square statistic $X^2$ to measure how strongly observed counts depart from expected counts when every cell expects at least 5 cases.
+
+### Exercise 1
+
+Start a new chunk in `analysis.qmd` that prints `jury`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: chi-square-tests-for-one-way-and-two-way-tables-1
+#| echo: false
+learnr2::question(
+  "Start a new chunk in analysis.qmd that prints jury. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: chi-square-tests-for-one-way-and-two-way-tables-1-answer
+#| echo: true
+jury
+```
+
+###
+
+Each of the 275 rows represents one juror sampled from a county courthouse, with `race` coded as `black`, `hispanic`, `other`, or `white`. If jurors were randomly selected from registered voters without racial bias ($H_0$), the sample counts should reflect the county's voter demographics up to natural sampling fluctuation.
+
+### Exercise 2
+
+In that county, registered voters are 7% Black (`0.07`), 12% Hispanic (`0.12`), 9% other races (`0.09`), and 72% White (`0.72`). Replace the code in that chunk so that it counts `jury` by `race` as `observed`, adds `voter_prop`, computes `expected = sum(observed) * voter_prop`, and computes each group's standardized difference `z_stat = round((observed - expected) / sqrt(expected), 2)`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: chi-square-tests-for-one-way-and-two-way-tables-2
+#| echo: false
+learnr2::question(
+  "In that county, registered voters are 7% Black (0.07), 12% Hispanic (0.12), 9% other races (0.09), and 72% White (0.72). Replace the code in that chunk so that it counts jury by race as observed, adds voter_prop, computes expected = sum(observed) * voter_prop, and computes each group's standardized difference z_stat = round((observed - expected) / sqrt(expected), 2). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: chi-square-tests-for-one-way-and-two-way-tables-2-answer
+#| echo: true
+jury |>
+  count(race, name = "observed") |>
+  mutate(
+    voter_prop = c(0.07, 0.12, 0.09, 0.72),
+    expected = sum(observed) * voter_prop,
+    z_stat = round((observed - expected) / sqrt(expected), 2)
+  )
+```
+
+###
+
+Multiplying each null proportion by `275` gives the *expected counts* (`19.3`, `33.0`, `24.8`, and `198.0`), all well above the chi-square minimum of 5 expected cases per cell. Standardizing each count difference by the square root of the expected count yields `1.54`, `-1.39`, `-1.16`, and `0.50`.
+
+### Exercise 3
+
+Squaring each standardized difference and summing across all $k$ categories produces the chi-square test statistic $X^2 = \sum (O_i - E_i)^2 / E_i$. Replace the code in that chunk so that it summarizes those four cells into `chi_sq` (rounded to 2 decimal places), degrees of freedom `df = n() - 1`, and the upper-tail `p_value` from `pchisq(..., lower.tail = FALSE)` (rounded to 3 decimal places). Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: chi-square-tests-for-one-way-and-two-way-tables-3
+#| echo: false
+learnr2::question(
+  "Squaring each standardized difference and summing across all k categories produces the chi-square test statistic X^2 = sum((O_i - E_i)^2 / E_i). Replace the code in that chunk so that it summarizes those four cells into chi_sq (rounded to 2 decimal places), degrees of freedom df = n() - 1, and the upper-tail p_value from pchisq(..., lower.tail = FALSE) (rounded to 3 decimal places). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: chi-square-tests-for-one-way-and-two-way-tables-3-answer
+#| echo: true
+jury |>
+  count(race, name = "observed") |>
+  mutate(expected = sum(observed) * c(0.07, 0.12, 0.09, 0.72)) |>
+  summarize(
+    chi_sq = round(sum((observed - expected)^2 / expected), 2),
+    df = n() - 1,
+    p_value = round(
+      pchisq(sum((observed - expected)^2 / expected), df = n() - 1, lower.tail = FALSE),
+      3
+    )
+  )
+```
+
+###
+
+Squaring makes every standardized deviation positive and magnifies large departures, and under $H_0$ the sum $X^2$ follows a right-skewed *chi-square distribution* with $k - 1 = 3$ *degrees of freedom*. Because larger $X^2$ values indicate stronger deviations from the null counts, we look only at the upper tail above `5.89`, getting $p = 0.117$ and finding no convincing evidence of racial bias in juror selection.
+
+### Exercise 4
+
+Check that theoretical chi-square model by simulating 10,000 random 275-person juries drawn from the county's voter proportions. Replace the code in that chunk so that it sets the seed to 1 (`set.seed(1)`), draws 10,000 multinomial samples with `rmultinom(10000, size = 275, prob = c(0.07, 0.12, 0.09, 0.72))`, computes $X^2$ for each simulated jury, and summarizes the simulated mean (`mean_chisq`, rounded to 2 decimals) and proportion at or above the observed unrounded `5.8896` (`p_value_sim`, rounded to 3 decimals). Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: chi-square-tests-for-one-way-and-two-way-tables-4
+#| echo: false
+learnr2::question(
+  "Check that theoretical chi-square model by simulating 10,000 random 275-person juries drawn from the county's voter proportions. Replace the code in that chunk so that it sets the seed to 1 (set.seed(1)), draws 10,000 multinomial samples with rmultinom(10000, size = 275, prob = c(0.07, 0.12, 0.09, 0.72)), computes X^2 for each simulated jury, and summarizes the simulated mean (mean_chisq, rounded to 2 decimals) and proportion at or above the observed unrounded 5.8896 (p_value_sim, rounded to 3 decimals). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: chi-square-tests-for-one-way-and-two-way-tables-4-answer
+#| echo: true
+set.seed(1)
+voter_probs <- c(0.07, 0.12, 0.09, 0.72)
+exp_counts <- 275 * voter_probs
+sim_draws <- rmultinom(10000, size = 275, prob = voter_probs)
+tibble(chi_sq_null = colSums((sim_draws - exp_counts)^2 / exp_counts)) |>
+  summarize(
+    mean_chisq = round(mean(chi_sq_null), 2),
+    p_value_sim = round(mean(chi_sq_null >= 5.8896), 3)
+  )
+```
+
+###
+
+A chi-square distribution's theoretical mean equals its degrees of freedom, and as degrees of freedom increase the distribution shifts right, spreads out, and becomes more symmetric. Across 10,000 simulated random juries, $X^2$ averages `3.02` (matching $df = 3$) and reaches `5.89` or higher with probability `0.119`, right beside `pchisq()`'s `0.117`.
+
+### Exercise 5
+
+Now move from a one-way table to a two-way experiment on strategic communication. Replace the code in that chunk so that it prints `ask`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: chi-square-tests-for-one-way-and-two-way-tables-5
+#| echo: false
+learnr2::question(
+  "Now move from a one-way table to a two-way experiment on strategic communication. Replace the code in that chunk so that it prints ask. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: chi-square-tests-for-one-way-and-two-way-tables-5-answer
+#| echo: true
+ask
+```
+
+###
+
+Researchers recruited 219 participants to sell a used iPod known to have frozen twice, paying each seller \$10 plus 5% of the sale price so they had a real financial incentive to get top dollar. Unbeknownst to the sellers, scripted buyers ended with one of three questions (`question_class`), and `response` records whether the seller chose to `disclose` or `hide` the freezing defect.
+
+### Exercise 6
+
+Replace the code in that chunk so that it summarizes `ask` by `question_class` and `question`, reporting `n`, `disclosed`, `hid`, and `prop_disclosed` (rounded to 3 decimal places), ordered from lowest to highest `prop_disclosed`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: chi-square-tests-for-one-way-and-two-way-tables-6
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it summarizes ask by question_class and question, reporting n, disclosed, hid, and prop_disclosed (rounded to 3 decimal places), ordered from lowest to highest prop_disclosed. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: chi-square-tests-for-one-way-and-two-way-tables-6-answer
+#| echo: true
+ask |>
+  summarize(
+    n = n(),
+    disclosed = sum(response == "disclose"),
+    hid = sum(response == "hide"),
+    prop_disclosed = round(mean(response == "disclose"), 3),
+    .by = c(question_class, question)
+  ) |>
+  arrange(prop_disclosed)
+```
+
+###
+
+Each question went to 73 sellers, yet honesty varied dramatically across wordings. Only `2` of 73 sellers (`0.027`) disclosed the freezing issue when asked `"What can you tell me about it?"`, compared with `23` (`0.315`) under `"It doesn't have any problems, does it?"` and `36` (`0.493`) under `"What problems does it have?"`.
+
+### Exercise 7
+
+In a two-way table under independence ($H_0$), each cell's expected count equals $(\text{row total} \times \text{column total}) / \text{table total}$. Replace the code in that chunk so that it counts `ask` by `question_class` and `response` as `observed`, computes each cell's `expected` count and chi-square contribution `chisq_cell = (observed - expected)^2 / expected`, and displays `question_class`, `response`, `observed`, `expected`, and `chisq_cell` rounded to 2 decimal places. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: chi-square-tests-for-one-way-and-two-way-tables-7
+#| echo: false
+learnr2::question(
+  "In a two-way table under independence (H_0), each cell's expected count equals (row total x column total) / table total. Replace the code in that chunk so that it counts ask by question_class and response as observed, computes each cell's expected count and chi-square contribution chisq_cell = (observed - expected)^2 / expected, and displays question_class, response, observed, expected, and chisq_cell rounded to 2 decimal places. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: chi-square-tests-for-one-way-and-two-way-tables-7-answer
+#| echo: true
+ask |>
+  count(question_class, response, name = "observed") |>
+  mutate(row_total = sum(observed), .by = response) |>
+  mutate(col_total = sum(observed), .by = question_class) |>
+  mutate(
+    expected_raw = row_total * col_total / sum(observed),
+    expected = round(expected_raw, 2),
+    chisq_cell = round((observed - expected_raw)^2 / expected_raw, 2)
+  ) |>
+  select(question_class, response, observed, expected, chisq_cell)
+```
+
+###
+
+Overall, `61` of `219` sellers (`27.85%`) disclosed the freezing problem, so under independence every 73-seller group expects `20.3` disclosures and `52.7` hidings. Observing only `2` disclosures in `general` contributes `16.5` to $X^2$ on its own, while `36` disclosures in `neg_assumption` contributes another `12.1`.
+
+### Exercise 8
+
+For an $R \times C$ two-way table, $X^2$ follows a chi-square distribution with $(R - 1) \times (C - 1)$ degrees of freedom under $H_0$. Replace the code in that chunk with `chisq.test(table(ask$question_class, ask$response), correct = FALSE)` to run the full test of independence. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: chi-square-tests-for-one-way-and-two-way-tables-8
+#| echo: false
+learnr2::question(
+  "For an R x C two-way table, X^2 follows a chi-square distribution with (R - 1) x (C - 1) degrees of freedom under H_0. Replace the code in that chunk with chisq.test(table(ask$question_class, ask$response), correct = FALSE) to run the full test of independence. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: chi-square-tests-for-one-way-and-two-way-tables-8-answer
+#| echo: true
+chisq.test(table(ask$question_class, ask$response), correct = FALSE)
+```
+
+###
+
+Summing the six cell contributions gives $X^2 = 40.128$ on $(3 - 1) \times (2 - 1) = 2$ degrees of freedom, with $p = 1.933 \times 10^{-9}$ (`0.00000000193`). We reject $H_0$ and conclude that the data provide convincing evidence that how a buyer frames a question directly affects whether a seller tells the truth.
+
+### Exercise 9
+
+Apply the same two-way framework to `diabetes2`, a randomized trial comparing three treatments (`lifestyle`, metformin alone `met`, and metformin plus rosiglitazone `rosi`) in 699 youth aged 10 to 17 with Type 2 diabetes. Replace the code in that chunk so that it summarizes `diabetes2` by `treatment`, reporting `n`, `success` (maintained glycemic control without needing insulin), `failure`, and `prop_success` rounded to 3 decimal places, ordered from highest to lowest `prop_success`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: chi-square-tests-for-one-way-and-two-way-tables-9
+#| echo: false
+learnr2::question(
+  "Apply the same two-way framework to diabetes2, a randomized trial comparing three treatments (lifestyle, metformin alone met, and metformin plus rosiglitazone rosi) in 699 youth aged 10 to 17 with Type 2 diabetes. Replace the code in that chunk so that it summarizes diabetes2 by treatment, reporting n, success (maintained glycemic control without needing insulin), failure, and prop_success rounded to 3 decimal places, ordered from highest to lowest prop_success. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: chi-square-tests-for-one-way-and-two-way-tables-9-answer
+#| echo: true
+diabetes2 |>
+  summarize(
+    n = n(),
+    success = sum(outcome == "success"),
+    failure = sum(outcome == "failure"),
+    prop_success = round(mean(outcome == "success"), 3),
+    .by = treatment
+  ) |>
+  arrange(desc(prop_success))
+```
+
+###
+
+Combined metformin plus rosiglitazone (`rosi`) maintained glycemic control in `143` of `233` patients (`0.614`), ahead of the `lifestyle` program (`0.534`) and metformin alone (`0.483`). With roughly 233 patients per arm and `380` successes overall (`54.4%`), every expected cell count exceeds `105`.
+
+### Exercise 10
+
+Replace the code in that chunk with `chisq.test(table(diabetes2$treatment, diabetes2$outcome), correct = FALSE)` to test whether glycemic-control rates differed across the three treatments. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: chi-square-tests-for-one-way-and-two-way-tables-10
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk with chisq.test(table(diabetes2$treatment, diabetes2$outcome), correct = FALSE) to test whether glycemic-control rates differed across the three treatments. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: chi-square-tests-for-one-way-and-two-way-tables-10-answer
+#| echo: true
+chisq.test(table(diabetes2$treatment, diabetes2$outcome), correct = FALSE)
+```
+
+###
+
+With $X^2 = 8.1645$ on `2` degrees of freedom ($p = 0.01687 < 0.05$), we reject $H_0$ and conclude that at least one treatment differs in effectiveness for maintaining glycemic control in youth with Type 2 diabetes.
+
+### Exercise 11
+
+Return to `ask` to visualize the chapter's sharpest experimental effect. Replace the code in that chunk so that it summarizes `prop_disclosed` by `question_class` in `ask` and makes a bar chart (`geom_col()`) with `question_class` on the x-axis and `prop_disclosed` on the y-axis. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: chi-square-tests-for-one-way-and-two-way-tables-11
+#| echo: false
+learnr2::question(
+  "Return to ask to visualize the chapter's sharpest experimental effect. Replace the code in that chunk so that it summarizes prop_disclosed by question_class in ask and makes a bar chart (geom_col()) with question_class on the x-axis and prop_disclosed on the y-axis. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: chi-square-tests-for-one-way-and-two-way-tables-11-answer
+#| echo: true
+#| fig-alt: "Bar chart of seller disclosure proportion across the three question_class levels in ask. Disclosure is near zero for general at 0.027, rises to 0.315 for pos_assumption, and peaks at 0.493 for neg_assumption."
+ask |>
+  summarize(prop_disclosed = mean(response == "disclose"), .by = question_class) |>
+  ggplot(aes(x = question_class, y = prop_disclosed)) +
+  geom_col()
+```
+
+###
+
+Default alphabetical ordering puts `neg_assumption` in the middle between `general` and `pos_assumption`, and raw variable codes hide the actual words buyers spoke. Reordering the bars by disclosure rate and quoting each question makes the causal progression immediately clear.
+
+### Exercise 12
+
+Improve the bar chart. Replace the raw `question_class` codes with readable labels showing the question framing and quoted prompt, order the bars from lowest to highest disclosure rate, add a dashed horizontal line at the overall 27.9% disclosure rate under independence, label each bar with its percentage, and format the y-axis with `label_percent()`. Add a title, human-readable axis labels, a subtitle stating the main finding, and a caption naming the source and sample size. Use a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: chi-square-tests-for-one-way-and-two-way-tables-12
+#| echo: false
+learnr2::question(
+  "Improve the bar chart. Replace the raw question_class codes with readable labels showing the question framing and quoted prompt, order the bars from lowest to highest disclosure rate, add a dashed horizontal line at the overall 27.9% disclosure rate under independence, label each bar with its percentage, and format the y-axis with label_percent(). Add a title, human-readable axis labels, a subtitle stating the main finding, and a caption naming the source and sample size. Use a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: chi-square-tests-for-one-way-and-two-way-tables-12-answer
+#| echo: true
+#| fig-alt: "Bar chart of the percentage of iPod sellers disclosing a past freezing problem across three buyer question framings, with a dashed horizontal line at the overall 27.9% rate. Disclosure rises from 2.7% under the General question to 31.5% under Positive Assumption and 49.3% under Negative Assumption across 219 negotiations."
+ask |>
+  summarize(prop_disclosed = mean(response == "disclose"), .by = question_class) |>
+  mutate(
+    question_label = case_when(
+      question_class == "general" ~ "General\n(\"What can you tell me?\")",
+      question_class == "pos_assumption" ~ "Positive Assumption\n(\"No problems, right?\")",
+      question_class == "neg_assumption" ~ "Negative Assumption\n(\"What problems does it have?\")"
+    ),
+    question_label = fct_reorder(question_label, prop_disclosed)
+  ) |>
+  ggplot(aes(x = question_label, y = prop_disclosed)) +
+  geom_col() +
+  geom_hline(
+    yintercept = mean(ask$response == "disclose"),
+    linetype = "dashed",
+    color = "gray40"
+  ) +
+  geom_text(aes(label = label_percent(accuracy = 0.1)(prop_disclosed)), vjust = -0.5) +
+  scale_y_continuous(labels = label_percent(), limits = c(0, 0.58)) +
+  theme_minimal() +
+  labs(
+    title = "Seller Problem Disclosure by Buyer Question Framing",
+    subtitle = "Assuming a problem exists raised disclosure from 2.7% to 49.3% across 219 iPod negotiations",
+    x = "Buyer Question Framing",
+    y = "Sellers Who Disclosed the Freezing Problem",
+    caption = "Source: Minson, Ruedy, and Schweitzer (219 sellers, 73 per group)"
+  )
+```
+
+###
+
+If question framing did not matter ($H_0$), all three bars would hover near the dashed 27.9% overall line. Instead, asking `"What problems does it have?"` made sellers 18 times as likely to reveal the iPod's freezing history (`49.3%`) as asking `"What can you tell me about it?"` (`2.7%`).
+
+## Summary
+
+This tutorial covered [Chapter 6: Inference for categorical data](https://github.com/OpenIntroStat/openintro-statistics/tree/master/ch_inference_for_props) from [*OpenIntro Statistics*](https://www.openintro.org/book/os/) (4th edition) by David Diez, Mine Çetinkaya-Rundel, and Christopher D Barr. You have learned how to choose sample sizes for a target margin of error, how to compare two proportions with unpooled confidence intervals and pooled Z-tests, and how to test goodness of fit and independence in contingency tables using the chi-square distribution.
+
+For the full clinical reports behind two of this chapter's landmark randomized trials, read Miller et al.'s 2014 [25-year Canadian National Breast Screening Study follow-up](https://doi.org/10.1136/bmj.g366) in *The BMJ* and Zeitler et al.'s 2012 [TODAY Type 2 diabetes trial](https://doi.org/10.1056/NEJMoa1109333) in the *New England Journal of Medicine*.
+
+Many sentences in this tutorial come from the chapter, used under the book's [CC BY-SA 3.0 license](https://creativecommons.org/licenses/by-sa/3.0/).
+
+### Exercise 1
+
+Render one last time. Commit and push.
+
+Open your repo on GitHub, click `analysis.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render one last time. Commit and push. Open your repo on GitHub, click analysis.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+Your answer should look like `https://github.com/your-github-username/inference-categorical/blob/main/analysis.qmd`.
+
+###
+
+Your page pairs a two-proportion comparison showing how sample size governs confidence-interval precision with a multi-group experiment where question framing multiplied seller honesty eighteen-fold.
+
+### Exercise 2
+
+Publish your analysis to GitHub Pages. In a bash Terminal, run:
+
+```bash
+quarto publish gh-pages analysis.qmd
+```
+
+Paste the URL of your published page.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish your analysis to GitHub Pages. In a bash Terminal, run: quarto publish gh-pages analysis.qmd Paste the URL of your published page.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+Your answer should look like `https://your-github-username.github.io/inference-categorical/`.
+
+###
+
+Whether comparing two proportions with a normal Z-model or many cells with a chi-square test, every hypothesis test standardizes the gap between observed data and null expectations while every confidence interval shows how large or small the true effect could plausibly be.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this
+  tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "inference-categorical")
+```

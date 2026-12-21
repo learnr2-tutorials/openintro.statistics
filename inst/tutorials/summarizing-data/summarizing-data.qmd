@@ -1,0 +1,1011 @@
+---
+title: "Summarizing Data"
+subtitle: "Robust summaries and log scales for skewed data, and a randomization test for a malaria vaccine."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 2
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+library(openintro)
+library(usdata)
+library(scales)
+knitr::opts_chunk$set(out.width = "90%")
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Chapter 2: Summarizing data](https://github.com/OpenIntroStat/openintro-statistics/tree/master/ch_summarizing_data) from [*OpenIntro Statistics*](https://www.openintro.org/book/os/) (4th edition) by David Diez, Mine Çetinkaya-Rundel, and Christopher D Barr. You will learn how to summarize numerical and categorical distributions with robust statistics, contingency tables, and logarithmic transformations, and how to test whether a malaria vaccine works using a randomization simulation.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `summarizing-data`. If you are not, create one and then connect to it.
+
+Create a new file, `analysis.qmd`, with the title `"Summarizing Data"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render analysis.qmd
+```
+
+Open `analysis.html` with Live Server (right-click it in the Explorer → **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `analysis_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named summarizing-data. If you are not, create one and then connect to it. Create a new file, analysis.qmd, with the title \"Summarizing Data\" and your name as the author. In a bash Terminal, render it: quarto render analysis.qmd Open analysis.html with Live Server (right-click it in the Explorer → Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with analysis_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+analysis_files
+```
+
+###
+
+This chapter focuses on the mechanics and construction of summary statistics and graphs, which form the foundation for the modeling and inference methods in the rest of the book.
+
+### Exercise 2
+
+Add a chunk to `analysis.qmd` that loads **[tidyverse](https://www.tidyverse.org/)**, **[openintro](https://openintrostat.github.io/openintro/)**, **[usdata](https://openintrostat.github.io/usdata/)**, and **[scales](https://scales.r-lib.org/)**, with `#| message: false` so the startup messages stay out of the rendered page. Add `execute: echo: false` to the YAML header. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a chunk to analysis.qmd that loads tidyverse, openintro, usdata, and scales, with #| message: false so the startup messages stay out of the rendered page. Add execute: echo: false to the YAML header. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+#| message: false
+library(tidyverse)
+library(openintro)
+library(usdata)
+library(scales)
+```
+
+###
+
+We will explore three datasets from **openintro** and **usdata**: `loans_full_schema` (10,000 Lending Club loans), `county` (3,142 US counties), and `malaria` (a 20-volunteer vaccine challenge trial).
+
+## Numerical summaries, skew, and transformations
+
+Summary statistics compress thousands of observations into numbers for center and variability, while contingency tables cross-tabulate categorical variables. When a distribution has a long tail, choosing between standard and robust summaries, or rescaling an axis, changes what you can see.
+
+### Exercise 1
+
+Add a chunk that plots a histogram of `annual_income` in `loans_full_schema` using 40 bins. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: numerical-summaries-skew-and-transformations-1
+#| echo: false
+learnr2::question(
+  "Add a chunk that plots a histogram of annual_income in loans_full_schema using 40 bins. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: numerical-summaries-skew-and-transformations-1-answer
+#| echo: true
+#| fig-alt: "Histogram of annual_income for 10,000 Lending Club loans using 40 bins. Nearly all loans cluster in a single tall peak below $250,000 on the left while a thin right tail stretches past $2,000,000."
+loans_full_schema |>
+  ggplot(aes(x = annual_income)) +
+  geom_histogram(bins = 40)
+```
+
+###
+
+When data trail off to the right and have a long right *tail*, the shape is *right skewed*, and a single prominent peak makes a distribution *unimodal*. Almost all 10,000 borrowers earn under \$250,000, while a handful of incomes reach \$2,300,000.
+
+### Exercise 2
+
+Replace the histogram in that chunk so that it calculates the mean, standard deviation, median, and interquartile range of `annual_income` in `loans_full_schema`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: numerical-summaries-skew-and-transformations-2
+#| echo: false
+learnr2::question(
+  "Replace the histogram in that chunk so that it calculates the mean, standard deviation, median, and interquartile range of annual_income in loans_full_schema. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: numerical-summaries-skew-and-transformations-2-answer
+#| echo: true
+loans_full_schema |>
+  summarize(
+    mean_income = mean(annual_income),
+    sd_income = sd(annual_income),
+    median_income = median(annual_income),
+    iqr_income = IQR(annual_income)
+  )
+```
+
+###
+
+The *mean* ($\bar{x}$) is the balancing point of the distribution and the *standard deviation* ($s$) roughly describes how far the typical observation lies from the mean, whereas the *median* splits the ordered data in half and the *interquartile range* (*IQR*) measures the width of the middle 50% ($Q_3 - Q_1$). Here the long right tail pulls the mean up to \$79,222 (SD \$64,734), more than \$14,000 above the median of \$65,000 (IQR \$50,000).
+
+### Exercise 3
+
+Modify that pipeline so that it first replaces the largest `annual_income` (\$2,300,000) with \$10,000,000 and then calculates the same four statistics. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: numerical-summaries-skew-and-transformations-3
+#| echo: false
+learnr2::question(
+  "Modify that pipeline so that it first replaces the largest annual_income ($2,300,000) with $10,000,000 and then calculates the same four statistics. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: numerical-summaries-skew-and-transformations-3-answer
+#| echo: true
+loans_full_schema |>
+  mutate(
+    annual_income = if_else(
+      annual_income == max(annual_income),
+      10000000,
+      annual_income
+    )
+  ) |>
+  summarize(
+    mean_income = mean(annual_income),
+    sd_income = sd(annual_income),
+    median_income = median(annual_income),
+    iqr_income = IQR(annual_income)
+  )
+```
+
+###
+
+The median and IQR are called *robust statistics* because extreme observations have little effect on their values. Inflating a single income out of 10,000 from \$2,300,000 to \$10,000,000 leaves the median at \$65,000 and the IQR at \$50,000 untouched, yet nearly doubles the standard deviation from \$64,734 to \$116,361.
+
+### Exercise 4
+
+Add a new chunk that counts loans in `loans_full_schema` by `application_type` and `homeownership`, then reshapes the counts into a two-way table with `application_type` on the rows and `homeownership` across the columns. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: numerical-summaries-skew-and-transformations-4
+#| echo: false
+learnr2::question(
+  "Add a new chunk that counts loans in loans_full_schema by application_type and homeownership, then reshapes the counts into a two-way table with application_type on the rows and homeownership across the columns. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: numerical-summaries-skew-and-transformations-4-answer
+#| echo: true
+loans_full_schema |>
+  count(application_type, homeownership) |>
+  pivot_wider(names_from = homeownership, values_from = n)
+```
+
+###
+
+A table that summarizes data for two categorical variables in this way is called a *contingency table*, where each value represents the number of times a particular combination of outcomes occurred. For example, 3,496 loans went to individual borrowers who rent their home, while 950 went to joint applicants with a mortgage.
+
+### Exercise 5
+
+Modify the code in that chunk so that it converts the counts into proportions within each `application_type` (rounded to 3 decimal places) before reshaping into a wide table. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: numerical-summaries-skew-and-transformations-5
+#| echo: false
+learnr2::question(
+  "Modify the code in that chunk so that it converts the counts into proportions within each application_type (rounded to 3 decimal places) before reshaping into a wide table. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: numerical-summaries-skew-and-transformations-5-answer
+#| echo: true
+loans_full_schema |>
+  count(application_type, homeownership) |>
+  mutate(prop = round(n / sum(n), 3), .by = application_type) |>
+  select(-n) |>
+  pivot_wider(names_from = homeownership, values_from = prop)
+```
+
+###
+
+*Row proportions* divide each count by its row total to show how `homeownership` breaks down within each application type. Among joint applicants, 63.5% carry a mortgage and only 24.2% rent, compared with 45.1% carrying a mortgage and 41.1% renting among individual applicants.
+
+### Exercise 6
+
+Change `.by = application_type` to `.by = homeownership` in that chunk so that the table reports column proportions within each `homeownership` group instead. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: numerical-summaries-skew-and-transformations-6
+#| echo: false
+learnr2::question(
+  "Change .by = application_type to .by = homeownership in that chunk so that the table reports column proportions within each homeownership group instead. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: numerical-summaries-skew-and-transformations-6-answer
+#| echo: true
+loans_full_schema |>
+  count(application_type, homeownership) |>
+  mutate(prop = round(n / sum(n), 3), .by = homeownership) |>
+  select(-n) |>
+  pivot_wider(names_from = homeownership, values_from = prop)
+```
+
+###
+
+Each *column proportion* divides a count by its column total, showing that row and column proportions answer different questions and are not interchangeable. Here 90.6% of renters applied as individuals, compared with 80.2% of borrowers with a mortgage and 86.5% of outright homeowners, confirming that `application_type` and `homeownership` are associated.
+
+### Exercise 7
+
+Replace the table in that chunk with a standardized stacked bar plot (`position = "fill"`) of `homeownership` on the x-axis, filled by `application_type`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: numerical-summaries-skew-and-transformations-7
+#| echo: false
+learnr2::question(
+  "Replace the table in that chunk with a standardized stacked bar plot (position = \"fill\") of homeownership on the x-axis, filled by application_type. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: numerical-summaries-skew-and-transformations-7-answer
+#| echo: true
+#| fig-alt: "Standardized stacked bar plot of homeownership (MORTGAGE, OWN, RENT) filled by application_type (individual and joint) for 10,000 loans. Each bar sums to 1.00, with the joint share largest in MORTGAGE at about 0.20, smaller in OWN at about 0.14, and smallest in RENT at under 0.10."
+loans_full_schema |>
+  ggplot(aes(x = homeownership, fill = application_type)) +
+  geom_bar(position = "fill")
+```
+
+###
+
+A *standardized stacked bar plot* scales every bar to height 1, making conditional proportions easy to compare even when categories have very different totals, though it hides that `OWN` (1,353 loans) is less than a third the size of `MORTGAGE` (4,789 loans).
+
+### Exercise 8
+
+Add a new chunk that drops counties missing `pop2017` in `county` and calculates the number of counties `n` along with the mean, standard deviation, median, and IQR of `pop2017`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: numerical-summaries-skew-and-transformations-8
+#| echo: false
+learnr2::question(
+  "Add a new chunk that drops counties missing pop2017 in county and calculates the number of counties n along with the mean, standard deviation, median, and IQR of pop2017. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: numerical-summaries-skew-and-transformations-8-answer
+#| echo: true
+county |>
+  drop_na(pop2017) |>
+  summarize(
+    n = n(),
+    mean_pop = mean(pop2017),
+    sd_pop = sd(pop2017),
+    median_pop = median(pop2017),
+    iqr_pop = IQR(pop2017)
+  )
+```
+
+###
+
+Across all 3,139 US counties with 2017 population counts, urban giants like Los Angeles County (10,163,507 residents) pull the mean county population to 103,763 (SD 333,195), more than four times the median county population of 25,857 (IQR 56,780).
+
+### Exercise 9
+
+Replace the summary in that chunk with a histogram of `pop2017` (after dropping missing values) using 30 bins. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: numerical-summaries-skew-and-transformations-9
+#| echo: false
+learnr2::question(
+  "Replace the summary in that chunk with a histogram of pop2017 (after dropping missing values) using 30 bins. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: numerical-summaries-skew-and-transformations-9-answer
+#| echo: true
+#| fig-alt: "Histogram of 2017 county population across 3,139 US counties using 30 bins. Nearly 3,000 counties pack into the single leftmost bar near zero while the horizontal axis stretches past 10,000,000."
+county |>
+  drop_na(pop2017) |>
+  ggplot(aes(x = pop2017)) +
+  geom_histogram(bins = 30)
+```
+
+###
+
+Nearly all of the data fall into the leftmost bin, and the extreme skew obscures almost every detail among the thousands of small and mid-sized counties.
+
+### Exercise 10
+
+Modify that histogram so that the x-axis maps `log10(pop2017)` instead of `pop2017`, keeping 30 bins. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: numerical-summaries-skew-and-transformations-10
+#| echo: false
+learnr2::question(
+  "Modify that histogram so that the x-axis maps log10(pop2017) instead of pop2017, keeping 30 bins. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: numerical-summaries-skew-and-transformations-10-answer
+#| echo: true
+#| fig-alt: "Histogram of base-10 log of 2017 population for 3,139 US counties using 30 bins. The distribution is roughly bell-shaped and symmetric around 4.4 (about 25,000 residents), spanning from roughly 2 to 7."
+county |>
+  drop_na(pop2017) |>
+  ggplot(aes(x = log10(pop2017))) +
+  geom_histogram(bins = 30)
+```
+
+###
+
+A *transformation* is a rescaling of the data using a function, and taking `log10()` converts positive, right-skewed counts into powers of 10 ($4$ means $10^4 = 10{,}000$ residents). On the log scale, county populations form a symmetric, unimodal bell centered at 4.46 (median 4.41), with extreme *outliers* reined in.
+
+### Exercise 11
+
+Add a new chunk that drops missing values of `pop2017` and `multi_unit` in `county` and draws a scatterplot of `multi_unit` (the percentage of housing units in multi-unit structures) on the y-axis against raw `pop2017` on the x-axis, with `alpha = 0.3`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: numerical-summaries-skew-and-transformations-11
+#| echo: false
+learnr2::question(
+  "Add a new chunk that drops missing values of pop2017 and multi_unit in county and draws a scatterplot of multi_unit (the percentage of housing units in multi-unit structures) on the y-axis against raw pop2017 on the x-axis, with alpha = 0.3. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: numerical-summaries-skew-and-transformations-11-answer
+#| echo: true
+#| fig-alt: "Scatterplot of multi-unit housing percentage against raw 2017 population for 3,139 US counties. Over 3,000 points are compressed into a dense vertical band below 500,000 on the left while a handful of huge counties stretch out to 10,000,000."
+county |>
+  drop_na(pop2017, multi_unit) |>
+  ggplot(aes(x = pop2017, y = multi_unit)) +
+  geom_point(alpha = 0.3)
+```
+
+###
+
+A *scatterplot* provides a case-by-case view of two numerical variables, yet raw `pop2017` crams almost all 3,139 counties against the left margin and hides how apartment share changes across rural, suburban, and urban counties.
+
+### Exercise 12
+
+Improve the scatterplot. Put `pop2017` on a base-10 log scale (`scale_x_log10()`) with comma labels, divide `multi_unit` by 100 and format the y-axis with `label_percent()`, and add a linear trend line (`se = FALSE`). Add a title, axis labels, a subtitle stating the main finding, and a caption naming the source and county count, with `theme_minimal()`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: numerical-summaries-skew-and-transformations-12
+#| echo: false
+learnr2::question(
+  "Improve the scatterplot. Put pop2017 on a base-10 log scale (scale_x_log10()) with comma labels, divide multi_unit by 100 and format the y-axis with label_percent(), and add a linear trend line (se = FALSE). Add a title, axis labels, a subtitle stating the main finding, and a caption naming the source and county count, with theme_minimal(). Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: numerical-summaries-skew-and-transformations-12-answer
+#| echo: true
+#| fig-alt: "Scatterplot of multi-unit housing share in percent against 2017 county population on a base-10 log scale for 3,139 US counties, with an upward linear trend line. Typical multi-unit housing rises steadily from below 10% in counties near 1,000 residents to over 35% in counties above 1,000,000."
+county |>
+  drop_na(pop2017, multi_unit) |>
+  ggplot(aes(x = pop2017, y = multi_unit / 100)) +
+  geom_point(alpha = 0.25) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE) +
+  scale_x_log10(labels = label_comma()) +
+  scale_y_continuous(labels = label_percent()) +
+  theme_minimal() +
+  labs(
+    title = "Multi-Unit Housing and County Population in 2017",
+    subtitle = "More populous counties devote a much larger share of housing to apartments",
+    x = "2017 Population (log scale)",
+    y = "Multi-Unit Housing Share",
+    caption = "Source: US Census Bureau (3,139 US counties)"
+  )
+```
+
+###
+
+Common goals in transforming data are to reduce skew, assist in modeling, or straighten a nonlinear relationship in a scatterplot. Spacing each factor-of-10 jump equally along the x-axis straightens the upward trend and raises the linear correlation from 0.470 on the raw scale to 0.623 against $\log_{10}$ population.
+
+### Exercise 13
+
+Commit `analysis.qmd` with the message below, and push.
+
+```default
+Summarize skew and log transformations
+```
+
+In the bash Terminal, run `git log --oneline -3`. CP/CR.
+
+```{r}
+#| label: numerical-summaries-skew-and-transformations-13
+#| echo: false
+learnr2::question(
+  "Commit analysis.qmd with the message below, and push. Summarize skew and log transformations In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+a1b2c3d Summarize skew and log transformations
+e4f5g6h Initial setup
+```
+
+###
+
+Committing after each completed section keeps a clean record of your work before moving to the next dataset.
+
+## Case study: evaluating a malaria vaccine by randomization
+
+In a trial of an experimental malaria vaccine called PfSPZ, 20 healthy volunteers were randomly assigned to receive either the vaccine (14 patients) or a placebo (6 patients) and exposed 19 weeks later to a drug-sensitive malaria parasite strain. With only 20 volunteers, we use simulation to test whether the observed difference in infection rates could plausibly arise from random assignment alone.
+
+### Exercise 1
+
+Add a new chunk that prints `malaria`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: case-study-evaluating-a-malaria-vaccine-by-randomization-1
+#| echo: false
+learnr2::question(
+  "Add a new chunk that prints malaria. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: case-study-evaluating-a-malaria-vaccine-by-randomization-1-answer
+#| echo: true
+malaria
+```
+
+###
+
+Each of the 20 rows represents one volunteer, recording their `treatment` (`vaccine` or `placebo`) and `outcome` (`infection` or `no infection`). Because patients were randomly assigned to groups, this study is a randomized experiment capable of testing a causal effect.
+
+### Exercise 2
+
+In the R Terminal, run `?malaria`. Copy and paste the Description and the Source sections.
+
+```{r}
+#| label: case-study-evaluating-a-malaria-vaccine-by-randomization-2
+#| echo: false
+learnr2::question(
+  "In the R Terminal, run ?malaria. Copy and paste the Description and the Source sections.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+Description:
+
+     Volunteer patients were randomized into one of two experiment
+     groups where they would receive an experimental vaccine or a
+     placebo.  They were subsequently exposed to a drug-sensitive
+     strain of malaria and observed to see whether they came down with
+     an infection.
+
+Source:
+
+     Lyke et al. 2017. PfSPZ vaccine induces strain-transcending T
+     cells and durable protection against heterologous controlled human
+     malaria infection. PNAS 114(10):2711-2716.
+     doi:10.1073/pnas.1615324114
+     <https://doi.org/10.1073/pnas.1615324114>.
+```
+
+###
+
+Lyke et al. (2017) exposed volunteers to a drug-sensitive strain of the *Plasmodium* parasite for ethical reasons so every infection could be treated promptly (notice that the help page's Details section mistakenly calls malaria a virus rather than a parasite).
+
+### Exercise 3
+
+Replace `malaria` in that chunk with a two-way contingency table of `treatment` (rows) by `outcome` (columns), using `.drop = FALSE` inside `count()` so zero-count cells stay visible. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: case-study-evaluating-a-malaria-vaccine-by-randomization-3
+#| echo: false
+learnr2::question(
+  "Replace malaria in that chunk with a two-way contingency table of treatment (rows) by outcome (columns), using .drop = FALSE inside count() so zero-count cells stay visible. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: case-study-evaluating-a-malaria-vaccine-by-randomization-3-answer
+#| echo: true
+malaria |>
+  count(treatment, outcome, .drop = FALSE) |>
+  pivot_wider(names_from = outcome, values_from = n)
+```
+
+###
+
+Nine of the 14 vaccine patients remained free of signs of infection while all 6 placebo patients became infected, leaving `0` in the placebo `no infection` cell and 11 infections overall.
+
+### Exercise 4
+
+Replace the table in that chunk so that it calculates, for each `treatment` group, the group size `n`, the count `infected`, and the proportion `prop_infected`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: case-study-evaluating-a-malaria-vaccine-by-randomization-4
+#| echo: false
+learnr2::question(
+  "Replace the table in that chunk so that it calculates, for each treatment group, the group size n, the count infected, and the proportion prop_infected. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: case-study-evaluating-a-malaria-vaccine-by-randomization-4-answer
+#| echo: true
+malaria |>
+  summarize(
+    n = n(),
+    infected = sum(outcome == "infection"),
+    prop_infected = mean(outcome == "infection"),
+    .by = treatment
+  )
+```
+
+###
+
+A much smaller proportion of vaccinated volunteers developed malaria (5 of 14, or 35.7%, versus 6 of 6, or 100%). Because sample data contain *random noise* and the sample size is only 20, we still need to evaluate whether this gap provides *convincing evidence* that the vaccine works.
+
+### Exercise 5
+
+Add a new chunk that computes the observed difference in infection proportions (vaccine infection rate minus placebo infection rate), saves it as `obs_diff`, and prints `obs_diff`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: case-study-evaluating-a-malaria-vaccine-by-randomization-5
+#| echo: false
+learnr2::question(
+  "Add a new chunk that computes the observed difference in infection proportions (vaccine infection rate minus placebo infection rate), saves it as obs_diff, and prints obs_diff. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: case-study-evaluating-a-malaria-vaccine-by-randomization-5-answer
+#| echo: true
+obs_diff <- mean(malaria$outcome[malaria$treatment == "vaccine"] == "infection") -
+  mean(malaria$outcome[malaria$treatment == "placebo"] == "infection")
+obs_diff
+```
+
+###
+
+We weigh two competing claims about this `-0.643` (-64.3 percentage point) difference: the *independence model* ($H_0$), which says `treatment` and `outcome` are independent and the gap arose by chance, versus the *alternative model* ($H_A$), which says the vaccine lowered the rate of infection.
+
+### Exercise 6
+
+Add a new chunk that sets the random seed to 1 (`set.seed(1)`), shuffles `outcome` once with `sample(outcome)` to simulate a single random reassignment under $H_0$, and summarizes `infected` and `prop_infected` for each `treatment`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: case-study-evaluating-a-malaria-vaccine-by-randomization-6
+#| echo: false
+learnr2::question(
+  "Add a new chunk that sets the random seed to 1 (set.seed(1)), shuffles outcome once with sample(outcome) to simulate a single random reassignment under H_0, and summarizes infected and prop_infected for each treatment. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: case-study-evaluating-a-malaria-vaccine-by-randomization-6-answer
+#| echo: true
+set.seed(1)
+malaria |>
+  mutate(shuffled_outcome = sample(outcome)) |>
+  summarize(
+    infected = sum(shuffled_outcome == "infection"),
+    prop_infected = mean(shuffled_outcome == "infection"),
+    .by = treatment
+  )
+```
+
+###
+
+If the independence model is true, 11 patients were going to develop an infection and 9 were going to stay uninfected no matter which group they were randomized into. In this one simulated deal, 9 of 14 vaccine slots (64.3%) and 2 of 6 placebo slots (33.3%) land on infection, a chance difference of `+0.310` rather than `-0.643`.
+
+### Exercise 7
+
+Replace the code in that chunk so that it sets the seed to 1 (`set.seed(1)`), repeats that random shuffle 10,000 times, saves the tibble of simulated differences (vaccine rate minus placebo rate) as `malaria_sims`, and prints `malaria_sims`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: case-study-evaluating-a-malaria-vaccine-by-randomization-7
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it sets the seed to 1 (set.seed(1)), repeats that random shuffle 10,000 times, saves the tibble of simulated differences (vaccine rate minus placebo rate) as malaria_sims, and prints malaria_sims. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: case-study-evaluating-a-malaria-vaccine-by-randomization-7-answer
+#| echo: true
+set.seed(1)
+malaria_sims <- tibble(sim = 1:10000) |>
+  mutate(diff_prop = map_dbl(sim, \(i) {
+    shuffled <- sample(malaria$outcome)
+    mean(shuffled[malaria$treatment == "vaccine"] == "infection") -
+      mean(shuffled[malaria$treatment == "placebo"] == "infection")
+  }))
+malaria_sims
+```
+
+###
+
+Repeating the *simulation* 10,000 times traces out the *distribution of differences from chance alone* in a hypothetical world where PfSPZ has zero effect on malaria infection.
+
+### Exercise 8
+
+Add a new chunk that counts how many times each distinct value of `round(diff_prop, 3)` occurred in `malaria_sims`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: case-study-evaluating-a-malaria-vaccine-by-randomization-8
+#| echo: false
+learnr2::question(
+  "Add a new chunk that counts how many times each distinct value of round(diff_prop, 3) occurred in malaria_sims. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: case-study-evaluating-a-malaria-vaccine-by-randomization-8-answer
+#| echo: true
+malaria_sims |>
+  count(diff_prop = round(diff_prop, 3))
+```
+
+###
+
+Dealing 11 infections across 14 vaccine slots and 6 placebo slots allows only seven outcomes (5 through 11 infections in the vaccine group), so the observed `-0.643` gap is the most extreme vaccine-favoring outcome possible and occurred in only 112 of the 10,000 shuffles.
+
+### Exercise 9
+
+Replace the count in that chunk so that it calculates the mean of `diff_prop` across all 10,000 simulations and the proportion of simulations with `diff_prop <= obs_diff`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: case-study-evaluating-a-malaria-vaccine-by-randomization-9
+#| echo: false
+learnr2::question(
+  "Replace the count in that chunk so that it calculates the mean of diff_prop across all 10,000 simulations and the proportion of simulations with diff_prop <= obs_diff. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: case-study-evaluating-a-malaria-vaccine-by-randomization-9-answer
+#| echo: true
+malaria_sims |>
+  summarize(
+    mean_diff = mean(diff_prop),
+    p_value = mean(diff_prop <= obs_diff)
+  )
+```
+
+###
+
+Under the independence model, simulated differences center near zero (`0.003`), and observing a difference at least as favorable to the vaccine as `-0.643` happens only 1.12% of the time (`0.0112`, matching the exact hypergeometric probability of 0.0119). Because such a large gap is a rare event under chance alone, we reject $H_0$ and conclude the data provide strong evidence that PfSPZ protected against malaria.
+
+### Exercise 10
+
+Replace the summary in that chunk with a histogram of `diff_prop` in `malaria_sims` using `binwidth = 0.24`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: case-study-evaluating-a-malaria-vaccine-by-randomization-10
+#| echo: false
+learnr2::question(
+  "Replace the summary in that chunk with a histogram of diff_prop in malaria_sims using binwidth = 0.24. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: case-study-evaluating-a-malaria-vaccine-by-randomization-10-answer
+#| echo: true
+#| fig-alt: "Histogram of 10,000 simulated differences in malaria infection rates (vaccine minus placebo) under independence using binwidth 0.24. Seven bars center near 0 with 3,683 simulations in the central bar and just 112 simulations in the leftmost bar around -0.64."
+malaria_sims |>
+  ggplot(aes(x = diff_prop)) +
+  geom_histogram(binwidth = 0.24)
+```
+
+###
+
+Each bar captures one of the seven possible randomization outcomes under $H_0$, peaking near zero where the two groups have nearly equal infection rates and dropping sharply toward both tails.
+
+### Exercise 11
+
+Improve the randomization histogram. Add a dashed vertical line at `obs_diff`, format the x-axis with `label_percent()` and the y-axis with `label_comma()`, apply `theme_minimal()`, and add a title, axis labels, a subtitle stating the main finding, and a caption naming the source and simulation count. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: case-study-evaluating-a-malaria-vaccine-by-randomization-11
+#| echo: false
+learnr2::question(
+  "Improve the randomization histogram. Add a dashed vertical line at obs_diff, format the x-axis with label_percent() and the y-axis with label_comma(), apply theme_minimal(), and add a title, axis labels, a subtitle stating the main finding, and a caption naming the source and simulation count. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: case-study-evaluating-a-malaria-vaccine-by-randomization-11-answer
+#| echo: true
+#| fig-alt: "Histogram of 10,000 randomized differences in malaria infection rates (vaccine minus placebo) with a dashed red vertical line at the observed -64.3 percentage point difference. Only 112 of 10,000 random shuffles fall in the leftmost bar at or below the observed line."
+malaria_sims |>
+  ggplot(aes(x = diff_prop)) +
+  geom_histogram(binwidth = 0.24, fill = "steelblue", color = "white") +
+  geom_vline(
+    xintercept = obs_diff,
+    linetype = "dashed",
+    color = "firebrick",
+    linewidth = 0.8
+  ) +
+  scale_x_continuous(labels = label_percent()) +
+  scale_y_continuous(labels = label_comma()) +
+  theme_minimal() +
+  labs(
+    title = "Randomization Distribution for the PfSPZ Malaria Vaccine Trial",
+    subtitle = "The observed -64.3 point drop in infection occurred in just 1.1% of random shuffles",
+    x = "Difference in Infection Rates (Vaccine Minus Placebo)",
+    y = "Simulated Shuffles",
+    caption = "Source: Lyke et al., 2017 (20 volunteers, 10,000 randomizations)"
+  )
+```
+
+###
+
+Statistical inference evaluates which model is most reasonable given the data while recognizing that rare chance events can still occur, a framework we formalize using probability and sampling distributions in the chapters ahead.
+
+## Summary
+
+This tutorial covered [Chapter 2: Summarizing data](https://github.com/OpenIntroStat/openintro-statistics/tree/master/ch_summarizing_data) from [*OpenIntro Statistics*](https://www.openintro.org/book/os/) (4th edition) by David Diez, Mine Çetinkaya-Rundel, and Christopher D Barr. You have learned how to summarize numerical and categorical distributions with robust statistics, contingency tables, and logarithmic transformations, and how to test whether a malaria vaccine works using a randomization simulation.
+
+For the malaria vaccine challenge trial itself, read Kirsten E. Lyke and coauthors' 2017 [article](https://doi.org/10.1073/pnas.1615324114) in the *Proceedings of the National Academy of Sciences*. For more on exploratory plots and coordinate scales in R, read the [Exploratory Data Analysis](https://r4ds.hadley.nz/EDA.html) chapter of *R for Data Science*.
+
+Many sentences in this tutorial come from the chapter, used under the book's [CC BY-SA 3.0 license](https://creativecommons.org/licenses/by-sa/3.0/).
+
+### Exercise 1
+
+Render one last time. Commit and push.
+
+Open your repo on GitHub, click `analysis.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render one last time. Commit and push. Open your repo on GitHub, click analysis.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+Your answer should look like `https://github.com/your-github-username/summarizing-data/blob/main/analysis.qmd`.
+
+###
+
+Your analysis combines observational summaries across 10,000 loans and 3,139 US counties with a randomization test on a 20-person clinical experiment.
+
+### Exercise 2
+
+Publish your analysis to GitHub Pages. In a bash Terminal, run:
+
+```bash
+quarto publish gh-pages analysis.qmd
+```
+
+Paste the URL of your published page.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish your analysis to GitHub Pages. In a bash Terminal, run: quarto publish gh-pages analysis.qmd Paste the URL of your published page.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+Your answer should look like `https://your-github-username.github.io/summarizing-data/`.
+
+###
+
+Every figure and summary on your published page reproduces from code with a fixed random seed.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this
+  tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "summarizing-data")
+```

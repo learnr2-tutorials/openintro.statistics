@@ -1,0 +1,988 @@
+---
+title: "Foundations for Inference"
+subtitle: "Sampling variability, confidence intervals, and hypothesis tests for proportions."
+format: live-html
+engine: knitr
+toc: true
+toc-depth: 2
+learnr2:
+  ordering: 5
+---
+
+{{< include _extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+library(openintro)
+library(scales)
+knitr::opts_chunk$set(out.width = "90%")
+```
+
+## Student Information
+
+```{r}
+#| label: student-information-1
+#| echo: false
+learnr2::student_info()
+```
+
+## Introduction
+
+This tutorial covers [Chapter 5: Foundations for inference](https://github.com/OpenIntroStat/openintro-statistics/tree/master/ch_foundations_for_inf) from [*OpenIntro Statistics*](https://www.openintro.org/book/os/) (4th edition) by David Diez, Mine Çetinkaya-Rundel, and Christopher D Barr. You will learn how sample proportions vary around a population proportion under the Central Limit Theorem, how to construct and interpret confidence intervals, and how to evaluate competing claims with p-values while balancing Type 1 and Type 2 decision errors.
+
+### Exercise 1
+
+You should be doing this tutorial in a repo named `foundations-for-inference`. If you are not, create one and then connect to it.
+
+Create a new file, `analysis.qmd`, with the title `"Foundations for Inference"` and your name as the author. In a bash Terminal, render it:
+
+```bash
+quarto render analysis.qmd
+```
+
+Open `analysis.html` with Live Server (right-click it in the Explorer → **Open with Live Server**) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to "Render" when we want you to take these steps.
+
+Create a `.gitignore` with `analysis_files` followed by a blank line. Commit and push. Use AI however you like.
+
+If `show_file()` fails, it is probably because you have not yet loaded `library(learnr2)` in the R Terminal.
+
+In the R Terminal, run `show_file(".gitignore")`. CP/CR.
+
+```{r}
+#| label: introduction-1
+#| echo: false
+learnr2::question(
+  "You should be doing this tutorial in a repo named foundations-for-inference. If you are not, create one and then connect to it. Create a new file, analysis.qmd, with the title \"Foundations for Inference\" and your name as the author. In a bash Terminal, render it: quarto render analysis.qmd Open analysis.html with Live Server (right-click it in the Explorer → Open with Live Server) and keep the tab open. It refreshes on every render. Going forward, we will just tell you to \"Render\" when we want you to take these steps. Create a .gitignore with analysis_files followed by a blank line. Commit and push. Use AI however you like. If show_file() fails, it is probably because you have not yet loaded library(learnr2) in the R Terminal. In the R Terminal, run show_file(\".gitignore\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+analysis_files
+```
+
+###
+
+Statistical inference is concerned with understanding and quantifying the uncertainty of parameter estimates. While the equations and details change depending on the setting, the foundations for inference are the same throughout all of statistics.
+
+### Exercise 2
+
+Add a chunk to `analysis.qmd` that loads the **[tidyverse](https://www.tidyverse.org/)**, **[openintro](https://openintrostat.github.io/openintro/)**, and **[scales](https://scales.r-lib.org/)**, with `#| message: false` so the startup messages stay out of the rendered page. Add `execute: echo: false` to the YAML header. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: introduction-2
+#| echo: false
+learnr2::question(
+  "Add a chunk to analysis.qmd that loads the tidyverse, openintro, and scales, with #| message: false so the startup messages stay out of the rendered page. Add execute: echo: false to the YAML header. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+#| message: false
+library(tidyverse)
+library(openintro)
+library(scales)
+```
+
+###
+
+Companies such as Pew Research and Gallup conduct polls to use sample responses to estimate the opinion of a broader population. All three polls in this tutorial (`pew_energy_2018`, `ebola_survey`, and `nuclear_survey`) come directly from **openintro**.
+
+## Point estimates, standard errors, and confidence intervals
+
+A sample proportion estimates an unknown population proportion, and repeated random samples cluster around that parameter in a predictable bell-shaped pattern. This section uses Pew's 2018 US energy survey and a 2014 New York quarantine poll to measure sampling variability and build confidence intervals.
+
+### Exercise 1
+
+Start a new chunk that runs `str(pew_energy_2018)` to inspect the structure of Pew's 2018 survey on expanding six energy sources. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: point-estimates-standard-errors-and-confidence-intervals-1
+#| echo: false
+learnr2::question(
+  "Start a new chunk that runs str(pew_energy_2018) to inspect the structure of Pew's 2018 survey on expanding six energy sources. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: point-estimates-standard-errors-and-confidence-intervals-1-answer
+#| echo: true
+str(pew_energy_2018)
+```
+
+###
+
+Unlike most datasets in **openintro**, `pew_energy_2018` is stored as a named list of 6 character vectors of length 2,541, including the package's column spelling `hydrolic_fracturing`. Because **openintro** reconstructed each vector from Pew's published percentages rather than respondent-level microdata, each column's marginal proportion is exact while row-by-row pairings across columns are synthetic.
+
+### Exercise 2
+
+Replace the code in that chunk so that it converts `pew_energy_2018` to a tibble with `as_tibble()`, assigns it to `pew_energy`, and prints `pew_energy`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: point-estimates-standard-errors-and-confidence-intervals-2
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it converts pew_energy_2018 to a tibble with as_tibble(), assigns it to pew_energy, and prints pew_energy. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: point-estimates-standard-errors-and-confidence-intervals-2-answer
+#| echo: true
+pew_energy <- as_tibble(pew_energy_2018)
+pew_energy
+```
+
+###
+
+Each of the 2,541 rows records `"favor_increase"` or `"no_increase"` across the six energy sources. An entire-population proportion is the *parameter* of interest, denoted by $p$, and we use a sample proportion $\hat{p}$ as our *point estimate* of $p$.
+
+### Exercise 3
+
+Start a new chunk that pipes `pew_energy` to `summarize()` to calculate the sample size `n`, the count `favor` where `solar_panel_farms == "favor_increase"`, and the sample proportion `p_hat`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: point-estimates-standard-errors-and-confidence-intervals-3
+#| echo: false
+learnr2::question(
+  "Start a new chunk that pipes pew_energy to summarize() to calculate the sample size n, the count favor where solar_panel_farms == \"favor_increase\", and the sample proportion p_hat. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: point-estimates-standard-errors-and-confidence-intervals-3-answer
+#| echo: true
+pew_energy |>
+  summarize(n = n(),
+            favor = sum(solar_panel_farms == "favor_increase"),
+            p_hat = mean(solar_panel_farms == "favor_increase"))
+```
+
+###
+
+Out of $n = 2,541$ adults, 2,261 favored expanding solar panel farms, giving $\hat{p} = 0.890$. The difference between a poll estimate and the parameter consists of *sampling error*, which describes how much an estimate varies from one random sample to the next, and *bias*, a systematic tendency to over- or under-estimate the true population value.
+
+### Exercise 4
+
+Start a new chunk that sets the random seed to 1 with `set.seed(1)`, simulates 1,000 polls at `n = 100` and 1,000 polls at `n = 1000` by sampling with replacement from `pew_energy$solar_panel_farms`, computes each poll's proportion of `"favor_increase"`, assigns the result to `solar_sims`, and prints it. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: point-estimates-standard-errors-and-confidence-intervals-4
+#| echo: false
+learnr2::question(
+  "Start a new chunk that sets the random seed to 1 with set.seed(1), simulates 1,000 polls at n = 100 and 1,000 polls at n = 1000 by sampling with replacement from pew_energy$solar_panel_farms, computes each poll's proportion of \"favor_increase\", assigns the result to solar_sims, and prints it. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: point-estimates-standard-errors-and-confidence-intervals-4-answer
+#| echo: true
+set.seed(1)
+solar_sims <- expand_grid(n = c(100, 1000), poll = 1:1000) |>
+  mutate(p_hat = map_dbl(n, \(sz) {
+    mean(sample(pew_energy$solar_panel_farms, size = sz, replace = TRUE) == "favor_increase")
+  }))
+
+solar_sims
+```
+
+###
+
+This distribution of sample proportions across repeated samples is called a *sampling distribution*, with the first ten simulated 100-person polls ranging from 0.87 to 0.93 around 0.890. In real-world applications we never observe the sampling distribution directly, yet it is useful to think of our observed point estimate as coming from such a hypothetical distribution.
+
+### Exercise 5
+
+Replace the final `solar_sims` line in that chunk with a pipeline that groups `solar_sims` by `n` and computes the simulated mean `mean_est`, the simulated standard deviation `sim_se`, and the theoretical Central Limit Theorem standard error `clt_se` using the proportion in `pew_energy$solar_panel_farms`, rounded to 4 decimal places. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: point-estimates-standard-errors-and-confidence-intervals-5
+#| echo: false
+learnr2::question(
+  "Replace the final solar_sims line in that chunk with a pipeline that groups solar_sims by n and computes the simulated mean mean_est, the simulated standard deviation sim_se, and the theoretical Central Limit Theorem standard error clt_se using the proportion in pew_energy$solar_panel_farms, rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: point-estimates-standard-errors-and-confidence-intervals-5-answer
+#| echo: true
+p_solar <- mean(pew_energy$solar_panel_farms == "favor_increase")
+
+solar_sims |>
+  summarize(mean_est = mean(p_hat),
+            sim_se = sd(p_hat),
+            clt_se = sqrt(p_solar * (1 - p_solar) / first(n)),
+            .by = n) |>
+  mutate(across(c(mean_est, sim_se, clt_se), \(x) round(x, 4)))
+```
+
+###
+
+Under the *Central Limit Theorem*, when observations are independent and the *success-failure condition* ($np \ge 10$ and $n(1 - p) \ge 10$) holds, $\hat{p}$ follows a normal distribution with mean $p$ and *standard error* $SE_{\hat{p}} = \sqrt{p(1 - p)/n}$. Increasing the sample size tenfold from $n = 100$ to $n = 1,000$ shrinks the standard error by $\sqrt{10}$, from 0.0313 down to 0.0099, closely matching the simulated values of 0.0316 and 0.0099.
+
+### Exercise 6
+
+Start a new chunk that filters `solar_sims` to `n == 1000`, builds each poll's plug-in 95% confidence interval `p_hat +/- 1.96 * sqrt(p_hat * (1 - p_hat) / n)`, and summarizes the count `captured` and proportion `coverage` of intervals containing `p_solar`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: point-estimates-standard-errors-and-confidence-intervals-6
+#| echo: false
+learnr2::question(
+  "Start a new chunk that filters solar_sims to n == 1000, builds each poll's plug-in 95% confidence interval p_hat +/- 1.96 * sqrt(p_hat * (1 - p_hat) / n), and summarizes the count captured and proportion coverage of intervals containing p_solar. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: point-estimates-standard-errors-and-confidence-intervals-6-answer
+#| echo: true
+solar_sims |>
+  filter(n == 1000) |>
+  mutate(se = sqrt(p_hat * (1 - p_hat) / n),
+         ci_low = p_hat - 1.96 * se,
+         ci_high = p_hat + 1.96 * se) |>
+  summarize(captured = sum(ci_low <= p_solar & p_solar <= ci_high),
+            coverage = mean(ci_low <= p_solar & p_solar <= ci_high))
+```
+
+###
+
+A *confidence interval* represents a range of plausible values where we are likely to find the population parameter, extending 1.96 standard errors from $\hat{p}$ when we want to be *95% confident*. Across these 1,000 simulated polls, 944 intervals (94.4%) captured $p$, illustrating that if we took many samples and built a 95% confidence interval from each, about 95% of those intervals would contain the parameter.
+
+### Exercise 7
+
+Start a new chunk that counts `quarantine` responses in `ebola_survey` and adds a column `total = sum(n)`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: point-estimates-standard-errors-and-confidence-intervals-7
+#| echo: false
+learnr2::question(
+  "Start a new chunk that counts quarantine responses in ebola_survey and adds a column total = sum(n). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: point-estimates-standard-errors-and-confidence-intervals-7-answer
+#| echo: true
+ebola_survey |>
+  count(quarantine) |>
+  mutate(total = sum(n))
+```
+
+###
+
+In October 2014, days after a doctor in New York City was diagnosed with Ebola, 854 of 1,042 polled New York adults favored a mandatory 21-day quarantine and 188 opposed it. Because we do not know $p$ in a real poll, we use the *substitution approximation* with $\hat{p}$ to check the success-failure condition, and both $n\hat{p} = 854$ and $n(1 - \hat{p}) = 188$ are well above 10.
+
+### Exercise 8
+
+Replace the code in that chunk so that it summarizes `ebola_survey` with `n = n()` and `p_hat = mean(quarantine == "favor")`, then computes the plug-in `se` and both 95% and 99% confidence intervals using `qnorm(0.975)` and `qnorm(0.995)`, rounded to 3 decimal places. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: point-estimates-standard-errors-and-confidence-intervals-8
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it summarizes ebola_survey with n = n() and p_hat = mean(quarantine == \"favor\"), then computes the plug-in se and both 95% and 99% confidence intervals using qnorm(0.975) and qnorm(0.995), rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: point-estimates-standard-errors-and-confidence-intervals-8-answer
+#| echo: true
+ebola_survey |>
+  summarize(n = n(),
+            p_hat = mean(quarantine == "favor")) |>
+  mutate(se = sqrt(p_hat * (1 - p_hat) / n),
+         ci95_low = p_hat - qnorm(0.975) * se,
+         ci95_high = p_hat + qnorm(0.975) * se,
+         ci99_low = p_hat - qnorm(0.995) * se,
+         ci99_high = p_hat + qnorm(0.995) * se) |>
+  mutate(across(-n, \(x) round(x, 3)))
+```
+
+###
+
+In any normal-model confidence interval $\hat{p} \pm z^{\star} \times SE$, the quantity $z^{\star} \times SE$ is called the *margin of error*. Raising the confidence level from 95% ($z^{\star} = 1.96$) to 99% ($z^{\star} = 2.58$) widens the interval for New York adults favoring quarantine in October 2014 from $(0.796, 0.843)$ to $(0.789, 0.850)$.
+
+### Exercise 9
+
+Start a new chunk that pivots all six columns of `pew_energy` longer with `pivot_longer()`, calculates `n`, `p_hat` (proportion equal to `"favor_increase"`), `se`, the 95% margin of error `moe`, `ci_low`, and `ci_high` for each energy source, arranges in descending order of `p_hat`, saves the result to `pew_ci`, and prints it rounded to 3 decimal places. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: point-estimates-standard-errors-and-confidence-intervals-9
+#| echo: false
+learnr2::question(
+  "Start a new chunk that pivots all six columns of pew_energy longer with pivot_longer(), calculates n, p_hat (proportion equal to \"favor_increase\"), se, the 95% margin of error moe, ci_low, and ci_high for each energy source, arranges in descending order of p_hat, saves the result to pew_ci, and prints it rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: point-estimates-standard-errors-and-confidence-intervals-9-answer
+#| echo: true
+pew_ci <- pew_energy |>
+  pivot_longer(everything(), names_to = "source", values_to = "response") |>
+  summarize(n = n(),
+            p_hat = mean(response == "favor_increase"),
+            .by = source) |>
+  mutate(se = sqrt(p_hat * (1 - p_hat) / n),
+         moe = qnorm(0.975) * se,
+         ci_low = p_hat - moe,
+         ci_high = p_hat + moe) |>
+  arrange(desc(p_hat))
+
+pew_ci |>
+  mutate(across(where(is.double), \(x) round(x, 3)))
+```
+
+###
+
+Support ranges from 0.890 for `solar_panel_farms` and 0.850 for `wind_turbine_farms` down to between 0.370 and 0.440 for coal mining, hydraulic fracturing, offshore drilling, and nuclear power plants. For a fixed sample size, the standard error $\sqrt{p(1 - p)/n}$ is largest near $p = 0.50$ (`0.010` for nuclear versus `0.006` for solar), yet $n = 2,541$ keeps every 95% margin of error at or below 0.019.
+
+### Exercise 10
+
+Start a new chunk that plots `pew_ci` with `p_hat` on the x-axis, `source` on the y-axis, and `geom_pointrange()` spanning from `ci_low` to `ci_high`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: point-estimates-standard-errors-and-confidence-intervals-10
+#| echo: false
+learnr2::question(
+  "Start a new chunk that plots pew_ci with p_hat on the x-axis, source on the y-axis, and geom_pointrange() spanning from ci_low to ci_high. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: point-estimates-standard-errors-and-confidence-intervals-10-answer
+#| echo: true
+#| fig-alt: "Point-and-interval chart of the proportion of US adults favoring expansion across six energy sources, listed alphabetically on the y-axis. Solar panel farms at 0.89 and wind turbine farms at 0.85 sit far to the right of nuclear power plants at 0.44, hydraulic fracturing and offshore drilling at 0.39, and coal mining at 0.37."
+pew_ci |>
+  ggplot(aes(x = p_hat, y = source)) +
+  geom_pointrange(aes(xmin = ci_low, xmax = ci_high))
+```
+
+###
+
+Solar and wind stand far apart from the four fossil-fuel and nuclear sources, and each 95% confidence interval spans less than 4 percentage points end to end. Reordering the y-axis by support, correcting the `"hydrolic"` spelling in clean labels, and adding a 50% reference line will turn this rough draft into a clear comparison.
+
+### Exercise 11
+
+Improve the interval plot. Convert `source` to Title Case labels (fixing `"hydrolic"` to `"hydraulic"`), order the y-axis by `p_hat` with `fct_reorder()`, add a dashed vertical reference line at `0.50`, format the x-axis as percentages with `label_percent()`, and add a title, axis labels, a subtitle stating the main finding, and a caption naming the sample size and source. Give it a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: point-estimates-standard-errors-and-confidence-intervals-11
+#| echo: false
+learnr2::question(
+  "Improve the interval plot. Convert source to Title Case labels (fixing \"hydrolic\" to \"hydraulic\"), order the y-axis by p_hat with fct_reorder(), add a dashed vertical reference line at 0.50, format the x-axis as percentages with label_percent(), and add a title, axis labels, a subtitle stating the main finding, and a caption naming the sample size and source. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: point-estimates-standard-errors-and-confidence-intervals-11-answer
+#| echo: true
+#| fig-alt: "Point-and-interval chart of the percentage of US adults favoring expansion across six energy sources in 2018, ordered from solar panel farms at 89% and wind turbine farms at 85% down to nuclear power plants at 44%, offshore drilling and hydraulic fracturing at 39%, and coal mining at 37%, with a dashed vertical line at 50%. Both renewable intervals sit far above 50% while all four non-renewable intervals sit completely below 50%."
+pew_ci |>
+  mutate(source_label = source |>
+           str_replace("hydrolic", "hydraulic") |>
+           str_replace_all("_", " ") |>
+           str_to_title() |>
+           fct_reorder(p_hat)) |>
+  ggplot(aes(x = p_hat, y = source_label)) +
+  geom_vline(xintercept = 0.50, linetype = "dashed", color = "gray50") +
+  geom_pointrange(aes(xmin = ci_low, xmax = ci_high), color = "steelblue") +
+  scale_x_continuous(labels = label_percent(), limits = c(0.30, 1.00)) +
+  theme_minimal() +
+  labs(title = "US Public Support for Expanding Six Energy Sources, 2018",
+       subtitle = "At least 85% favor solar and wind, while fewer than half favor nuclear or fossil fuels",
+       x = "Adults Favoring Expansion (95% CI)",
+       y = "Energy Source",
+       caption = "Source: Pew Research Center, 2018 (2,541 US adults)")
+```
+
+###
+
+Confidence intervals only provide a plausible range for population parameters, such as the 87.8% to 90.2% of all US adults supporting solar expansion, and say nothing about individual respondents or future point estimates. Keep in mind that these intervals quantify sampling error alone and rely on careful data collection procedures to protect against bias.
+
+### Exercise 12
+
+Commit `analysis.qmd` with the message below, and push.
+
+```default
+Estimate confidence intervals for poll proportions
+```
+
+In the bash Terminal, run `git log --oneline -3`. CP/CR.
+
+```{r}
+#| label: point-estimates-standard-errors-and-confidence-intervals-12
+#| echo: false
+learnr2::question(
+  "Commit analysis.qmd with the message below, and push. Estimate confidence intervals for poll proportions In the bash Terminal, run git log --oneline -3. CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{.output}
+8c4a2e1 (HEAD -> main, origin/main) Estimate confidence intervals for poll proportions
+9be04d2 Initial commit
+```
+
+###
+
+Every 95% confidence interval in your plot sat entirely above or entirely below the 50% dashed line, showing that an even split is implausible for all six energy sources. Next, we formalize that logic using the hypothesis testing framework, null distributions, and p-values.
+
+## Hypothesis testing, p-values, and decision errors
+
+Hypothesis tests evaluate competing claims about a population parameter by asking how unusual our sample would be if a skeptical null claim were true. This section tests majority-support hypotheses in Gallup's 2013 nuclear arms reduction survey (`nuclear_survey`) and Pew's energy data, then traces how sample size governs p-values, decision errors, and practical versus statistical significance.
+
+### Exercise 1
+
+Start a new chunk that counts `arms_reduction` responses in `nuclear_survey` and adds a column `prop = round(n / sum(n), 3)`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: hypothesis-testing-p-values-and-decision-errors-1
+#| echo: false
+learnr2::question(
+  "Start a new chunk that counts arms_reduction responses in nuclear_survey and adds a column prop = round(n / sum(n), 3). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: hypothesis-testing-p-values-and-decision-errors-1-answer
+#| echo: true
+nuclear_survey |>
+  count(arms_reduction) |>
+  mutate(prop = round(n / sum(n), 3))
+```
+
+###
+
+In Gallup's March 2013 simple random sample of 1,028 US adults, 576 (`0.560`) favored reducing US and Russian nuclear arms stockpiles and 452 (`0.440`) opposed it. The *null hypothesis* ($H_0$) represents a skeptical claim of no majority either way at the *null value* $p_0 = 0.50$, while the two-sided *alternative hypothesis* ($H_A: p \neq 0.50$) states that a majority favors or opposes reduction.
+
+### Exercise 2
+
+Replace the code in that chunk so that it summarizes `nuclear_survey` with `n = n()` and `p_hat = mean(arms_reduction == "favor")`, then adds the expected counts under $H_0: p_0 = 0.50$ (`exp_favor` and `exp_against`) and the null standard error `se_null = sqrt(0.50 * (1 - 0.50) / n)`, rounding `p_hat` and `se_null` to 4 decimal places. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: hypothesis-testing-p-values-and-decision-errors-2
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it summarizes nuclear_survey with n = n() and p_hat = mean(arms_reduction == \"favor\"), then adds the expected counts under H_0: p_0 = 0.50 (exp_favor and exp_against) and the null standard error se_null = sqrt(0.50 * (1 - 0.50) / n), rounding p_hat and se_null to 4 decimal places. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: hypothesis-testing-p-values-and-decision-errors-2-answer
+#| echo: true
+nuclear_survey |>
+  summarize(n = n(),
+            p_hat = mean(arms_reduction == "favor")) |>
+  mutate(exp_favor = n * 0.50,
+         exp_against = n * (1 - 0.50),
+         se_null = sqrt(0.50 * (1 - 0.50) / n)) |>
+  mutate(across(c(p_hat, se_null), \(x) round(x, 4)))
+```
+
+###
+
+When evaluating a hypothesis test for a single proportion, we suppose the null hypothesis is true, so we check the success-failure condition and compute the standard error using $p_0 = 0.50$ instead of $\hat{p}$. Both expected counts equal 514 (far above 10), so under $H_0$ the *null distribution* of $\hat{p}$ is normal with mean 0.50 and $SE_{\hat{p}} = 0.0156$.
+
+### Exercise 3
+
+Replace the code in that chunk so that it computes `n`, `p_hat`, `se_null`, the test statistic `z = (p_hat - 0.50) / se_null`, and the two-sided p-value `p_value = 2 * pnorm(-abs(z))`, rounding `p_hat` and `se_null` to 4 decimal places, `z` to 2, and `p_value` to 6. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: hypothesis-testing-p-values-and-decision-errors-3
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it computes n, p_hat, se_null, the test statistic z = (p_hat - 0.50) / se_null, and the two-sided p-value p_value = 2 * pnorm(-abs(z)), rounding p_hat and se_null to 4 decimal places, z to 2, and p_value to 6. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: hypothesis-testing-p-values-and-decision-errors-3-answer
+#| echo: true
+nuclear_survey |>
+  summarize(n = n(),
+            p_hat = mean(arms_reduction == "favor")) |>
+  mutate(se_null = sqrt(0.50 * (1 - 0.50) / n),
+         z = (p_hat - 0.50) / se_null,
+         p_value = 2 * pnorm(-abs(z))) |>
+  mutate(p_hat = round(p_hat, 4),
+         se_null = round(se_null, 4),
+         z = round(z, 2),
+         p_value = round(p_value, 6))
+```
+
+###
+
+The *p-value* is the probability of observing data at least as favorable to the alternative hypothesis as our current dataset, if the null hypothesis were true. Here $\hat{p} = 0.5603$ lies $Z = 3.87$ standard errors above 0.50 (or $Z = 3.85$ when calculated from the rounded 0.56), yielding a two-sided p-value of 0.00011 that is far below the default *significance level* $\alpha = 0.05$, so we reject $H_0$ and conclude a majority favored nuclear arms reduction.
+
+### Exercise 4
+
+Start a new chunk that sets the random seed to 1 with `set.seed(1)`, simulates 100,000 null polls of size `1028` under $H_0: p = 0.50$ with `rbinom(100000, size = 1028, prob = 0.50) / 1028`, stores them in a tibble `nuclear_null` with column `p_hat_null`, and summarizes the mean, standard deviation (both rounded to 4 decimal places), count, and fraction of simulated polls at least as far from `0.50` as `nuclear_survey`'s observed proportion. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: hypothesis-testing-p-values-and-decision-errors-4
+#| echo: false
+learnr2::question(
+  "Start a new chunk that sets the random seed to 1 with set.seed(1), simulates 100,000 null polls of size 1028 under H_0: p = 0.50 with rbinom(100000, size = 1028, prob = 0.50) / 1028, stores them in a tibble nuclear_null with column p_hat_null, and summarizes the mean, standard deviation (both rounded to 4 decimal places), count, and fraction of simulated polls at least as far from 0.50 as nuclear_survey's observed proportion. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: hypothesis-testing-p-values-and-decision-errors-4-answer
+#| echo: true
+p_obs <- mean(nuclear_survey$arms_reduction == "favor")
+
+set.seed(1)
+nuclear_null <- tibble(p_hat_null = rbinom(100000, size = 1028, prob = 0.50) / 1028)
+
+nuclear_null |>
+  summarize(mean_null = round(mean(p_hat_null), 4),
+            sd_null = round(sd(p_hat_null), 4),
+            extreme_count = sum(abs(p_hat_null - 0.50) >= abs(p_obs - 0.50)),
+            sim_p_value = mean(abs(p_hat_null - 0.50) >= abs(p_obs - 0.50)))
+```
+
+###
+
+Only 10 of the 100,000 simulated 50-50 polls (`0.0001`) fell at least 0.0603 away from 0.50 in either tail, matching the normal model's standard error of 0.0156 and p-value of 0.00011. Using a *two-sided hypothesis test* rather than picking a *one-sided hypothesis test* in the direction of the data avoids doubling our false-alarm rate and ensures we never overlook findings in the opposite direction.
+
+### Exercise 5
+
+Start a new chunk that pivots `pew_energy` longer across all six energy sources and computes `n`, `p_hat`, `se_null = sqrt(0.50 * (1 - 0.50) / n)`, `z = (p_hat - 0.50) / se_null`, and two-sided `p_value = 2 * pnorm(-abs(z))` for each source against $H_0: p = 0.50$, arranged in descending order of `z`. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: hypothesis-testing-p-values-and-decision-errors-5
+#| echo: false
+learnr2::question(
+  "Start a new chunk that pivots pew_energy longer across all six energy sources and computes n, p_hat, se_null = sqrt(0.50 * (1 - 0.50) / n), z = (p_hat - 0.50) / se_null, and two-sided p_value = 2 * pnorm(-abs(z)) for each source against H_0: p = 0.50, arranged in descending order of z. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: hypothesis-testing-p-values-and-decision-errors-5-answer
+#| echo: true
+pew_energy |>
+  pivot_longer(everything(), names_to = "source", values_to = "response") |>
+  summarize(n = n(),
+            p_hat = mean(response == "favor_increase"),
+            .by = source) |>
+  mutate(se_null = sqrt(0.50 * (1 - 0.50) / n),
+         z = (p_hat - 0.50) / se_null,
+         p_value = 2 * pnorm(-abs(z))) |>
+  arrange(desc(z))
+```
+
+###
+
+Because all six tests share $n = 2,541$ and $p_0 = 0.50$, every row has the identical null standard error $SE_{\hat{p}} = 0.00992$, unlike the plug-in confidence interval standard errors that varied with $\hat{p}$. Every p-value is at or below $1.44 \times 10^{-9}$, providing strong evidence of majority support for solar ($Z = 39.3$) and wind ($Z = 35.3$) and majority opposition to nuclear ($Z = -6.05$) through coal mining ($Z = -13.1$).
+
+### Exercise 6
+
+Start a new chunk that creates a tibble with `n = c(50, 200, 500, 1028, 2500)` and `p_hat = 0.56`, then computes `se_null` (rounded to 4 decimal places), `z` (rounded to 2), the two-sided `p_value` (rounded to 5), and `decision = if_else(p_value < 0.05, "reject H_0", "do not reject H_0")` against $H_0: p = 0.50$. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: hypothesis-testing-p-values-and-decision-errors-6
+#| echo: false
+learnr2::question(
+  "Start a new chunk that creates a tibble with n = c(50, 200, 500, 1028, 2500) and p_hat = 0.56, then computes se_null (rounded to 4 decimal places), z (rounded to 2), the two-sided p_value (rounded to 5), and decision = if_else(p_value < 0.05, \"reject H_0\", \"do not reject H_0\") against H_0: p = 0.50. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: hypothesis-testing-p-values-and-decision-errors-6-answer
+#| echo: true
+tibble(n = c(50, 200, 500, 1028, 2500),
+       p_hat = 0.56) |>
+  mutate(se_null = round(sqrt(0.50 * (1 - 0.50) / n), 4),
+         z = round((p_hat - 0.50) / sqrt(0.50 * (1 - 0.50) / n), 2),
+         p_value = round(2 * pnorm(-abs((p_hat - 0.50) / sqrt(0.50 * (1 - 0.50) / n))), 5),
+         decision = if_else(p_value < 0.05, "reject H_0", "do not reject H_0"))
+```
+
+###
+
+The exact same 6-percentage-point edge (`0.56`) looks like coin-flip noise in a 50-person poll ($Z = 0.85$, $p = 0.396$) and still misses $\alpha = 0.05$ at $n = 200$ ($p = 0.0897$), yet decisively rejects $H_0$ at $n = 1,028$ ($Z = 3.85$, $p = 0.00012$). Even when we fail to reject the null hypothesis at $n = 50$ or $n = 200$, we do not accept $H_0$ as true because a small sample may simply lack the precision to detect an actual difference.
+
+### Exercise 7
+
+Start a new chunk that uses `nuclear_null` (where $H_0: p = 0.50$ is actually true across 100,000 simulated polls of size `1028`) to compute each simulated poll's `z` and two-sided `p_value`, then summarizes the proportion of false rejections at $\alpha = 0.05$ (`type1_at_05`) and at $\alpha = 0.01$ (`type1_at_01`), rounded to 4 decimal places. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: hypothesis-testing-p-values-and-decision-errors-7
+#| echo: false
+learnr2::question(
+  "Start a new chunk that uses nuclear_null (where H_0: p = 0.50 is actually true across 100,000 simulated polls of size 1028) to compute each simulated poll's z and two-sided p_value, then summarizes the proportion of false rejections at alpha = 0.05 (type1_at_05) and at alpha = 0.01 (type1_at_01), rounded to 4 decimal places. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: hypothesis-testing-p-values-and-decision-errors-7-answer
+#| echo: true
+nuclear_null |>
+  mutate(se_null = sqrt(0.50 * (1 - 0.50) / 1028),
+         z = (p_hat_null - 0.50) / se_null,
+         p_value = 2 * pnorm(-abs(z))) |>
+  summarize(type1_at_05 = round(mean(p_value < 0.05), 4),
+            type1_at_01 = round(mean(p_value < 0.01), 4))
+```
+
+###
+
+A *Type 1 Error* is rejecting the null hypothesis when $H_0$ is actually true, and the significance level $\alpha$ sets how often we tolerate that error (`0.05` at $\alpha = 0.05$ and `0.0097` at $\alpha = 0.01$ in our simulation). When a Type 1 Error is dangerous or costly we choose a smaller $\alpha$ such as 0.01, though demanding stronger evidence raises the chance of failing to reject a false null.
+
+### Exercise 8
+
+Start a new chunk that builds `power_curves` with `expand_grid(n = seq(50, 1500, by = 25), alpha = c(0.05, 0.01))`, calculates the two-sided rejection cutoffs `0.50 +/- qnorm(1 - alpha / 2) * sqrt(0.50 * 0.50 / n)`, computes the exact normal probability `power` of rejecting $H_0: p = 0.50$ when the true proportion is `0.56` along with `type2_error = 1 - power`, and prints the rows for `n %in% c(50, 250, 500, 1025, 1500)` with `power` and `type2_error` rounded to 3 decimal places. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: hypothesis-testing-p-values-and-decision-errors-8
+#| echo: false
+learnr2::question(
+  "Start a new chunk that builds power_curves with expand_grid(n = seq(50, 1500, by = 25), alpha = c(0.05, 0.01)), calculates the two-sided rejection cutoffs 0.50 +/- qnorm(1 - alpha / 2) * sqrt(0.50 * 0.50 / n), computes the exact normal probability power of rejecting H_0: p = 0.50 when the true proportion is 0.56 along with type2_error = 1 - power, and prints the rows for n %in% c(50, 250, 500, 1025, 1500) with power and type2_error rounded to 3 decimal places. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: hypothesis-testing-p-values-and-decision-errors-8-answer
+#| echo: true
+power_curves <- expand_grid(n = seq(50, 1500, by = 25),
+                            alpha = c(0.05, 0.01)) |>
+  mutate(z_star = qnorm(1 - alpha / 2),
+         se_null = sqrt(0.50 * (1 - 0.50) / n),
+         se_true = sqrt(0.56 * (1 - 0.56) / n),
+         upper_cut = 0.50 + z_star * se_null,
+         lower_cut = 0.50 - z_star * se_null,
+         power = (1 - pnorm(upper_cut, mean = 0.56, sd = se_true)) +
+                 pnorm(lower_cut, mean = 0.56, sd = se_true),
+         type2_error = 1 - power)
+
+power_curves |>
+  filter(n %in% c(50, 250, 500, 1025, 1500)) |>
+  select(n, alpha, power, type2_error) |>
+  mutate(across(c(power, type2_error), \(x) round(x, 3)))
+```
+
+###
+
+A *Type 2 Error* is failing to reject the null hypothesis when the alternative is actually true. Tightening $\alpha$ from 0.05 to 0.01 at $n = 500$ raises the Type 2 Error rate from 0.233 to 0.457, whereas collecting more data (around $n = 1,025$, matching Gallup's 1,028 respondents) drives Type 2 Error down to 0.029 at $\alpha = 0.05$ without inflating Type 1 Error.
+
+### Exercise 9
+
+Start a new chunk that creates a tibble with `n = c(1000, 10000, 250000)` and `p_hat = 0.505` (just half a percentage point above `0.50`), and computes `diff_from_half = p_hat - 0.50`, `se_null` (rounded to 4 decimal places), `z` (rounded to 2), and two-sided `p_value` (rounded to 6). Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: hypothesis-testing-p-values-and-decision-errors-9
+#| echo: false
+learnr2::question(
+  "Start a new chunk that creates a tibble with n = c(1000, 10000, 250000) and p_hat = 0.505 (just half a percentage point above 0.50), and computes diff_from_half = p_hat - 0.50, se_null (rounded to 4 decimal places), z (rounded to 2), and two-sided p_value (rounded to 6). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: hypothesis-testing-p-values-and-decision-errors-9-answer
+#| echo: true
+tibble(n = c(1000, 10000, 250000),
+       p_hat = 0.505) |>
+  mutate(diff_from_half = p_hat - 0.50,
+         se_null = round(sqrt(0.50 * (1 - 0.50) / n), 4),
+         z = round(diff_from_half / sqrt(0.50 * (1 - 0.50) / n), 2),
+         p_value = round(2 * pnorm(-abs(diff_from_half / sqrt(0.50 * (1 - 0.50) / n))), 6))
+```
+
+###
+
+When a sample becomes huge ($n = 250,000$), even a 0.5-percentage-point nudge above 50% produces $Z = 5$ and $p = 0.000001$. Researchers call such a tiny but detectable effect *statistically significant* yet not *practically significant*, which is why planning a study starts by asking what difference is large enough to matter in practice.
+
+### Exercise 10
+
+Start a new chunk that plots `power_curves` with `n` on the x-axis, `power` on the y-axis, and `geom_line()` colored by `factor(alpha)`. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: hypothesis-testing-p-values-and-decision-errors-10
+#| echo: false
+learnr2::question(
+  "Start a new chunk that plots power_curves with n on the x-axis, power on the y-axis, and geom_line() colored by factor(alpha). Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: hypothesis-testing-p-values-and-decision-errors-10-answer
+#| echo: true
+#| fig-alt: "Line chart of statistical power from near 0 to 1 against sample size n from 50 to 1,500, with two rising S-shaped curves for alpha = 0.01 and alpha = 0.05 when true p = 0.56. The alpha = 0.05 curve sits higher across every sample size and crosses 0.80 just above n = 500, while both curves converge near 1.00 above n = 1,250."
+power_curves |>
+  ggplot(aes(x = n, y = power, color = factor(alpha))) +
+  geom_line()
+```
+
+###
+
+Both curves climb steeply between $n = 100$ and $n = 800$, with the $\alpha = 0.05$ curve always above the stricter $\alpha = 0.01$ curve. Adding reference lines for 80% power and Gallup's $n = 1,028$ sample, readable legend labels, and percentage formatting will make the sample-size trade-off immediately clear.
+
+### Exercise 11
+
+Improve the power curve plot. Label the legend `"Alpha = 0.05"` and `"Alpha = 0.01"`, add a dashed horizontal line at `0.80` and a dotted vertical line at `1028`, format the x-axis with `label_comma()` and the y-axis with `label_percent()`, and add a title, axis and legend titles, a subtitle stating the main finding, and a caption describing the parameters. Give it a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: hypothesis-testing-p-values-and-decision-errors-11
+#| echo: false
+learnr2::question(
+  "Improve the power curve plot. Label the legend \"Alpha = 0.05\" and \"Alpha = 0.01\", add a dashed horizontal line at 0.80 and a dotted vertical line at 1028, format the x-axis with label_comma() and the y-axis with label_percent(), and add a title, axis and legend titles, a subtitle stating the main finding, and a caption describing the parameters. Give it a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: hypothesis-testing-p-values-and-decision-errors-11-answer
+#| echo: true
+#| fig-alt: "Line chart of statistical power in percent from 0% to 100% by sample size from 50 to 1,500 respondents for detecting a true 56% majority against H0: p = 0.50 at Alpha = 0.05 and Alpha = 0.01, with a dashed horizontal line at 80% power and a dotted vertical line at Gallup's sample size of 1,028. At n = 50 power is 13% for Alpha = 0.05 and 4% for Alpha = 0.01, rising at n = 1,028 to 97% and 90%."
+power_curves |>
+  mutate(alpha_label = if_else(alpha == 0.05, "Alpha = 0.05", "Alpha = 0.01") |>
+           fct_relevel("Alpha = 0.05")) |>
+  ggplot(aes(x = n, y = power, color = alpha_label)) +
+  geom_hline(yintercept = 0.80, linetype = "dashed", color = "gray50") +
+  geom_vline(xintercept = 1028, linetype = "dotted", color = "gray40") +
+  geom_line(linewidth = 1) +
+  scale_x_continuous(labels = label_comma()) +
+  scale_y_continuous(labels = label_percent(), limits = c(0, 1)) +
+  theme_minimal() +
+  labs(title = "Statistical Power to Detect a 56% Majority by Sample Size",
+       subtitle = "A 50-person poll detects a 6-point majority 13% of the time at alpha = 0.05, versus 97% at n = 1,028",
+       x = "Sample Size (Respondents)",
+       y = "Probability of Rejecting H0 (Power)",
+       color = "Significance Level",
+       caption = "True p = 0.56 vs. two-sided H0: p = 0.50 (dotted line marks Gallup's March 2013 sample, n = 1,028)")
+```
+
+###
+
+Planning sample size before collecting data lets researchers control both decision errors at once. Gallup's ~1,000-adult poll design reaches 97% power at $\alpha = 0.05$ and 90% power even at $\alpha = 0.01$ for a 6-percentage-point majority, without oversampling hundreds of thousands of respondents.
+
+## Summary
+
+This tutorial covered [Chapter 5: Foundations for inference](https://github.com/OpenIntroStat/openintro-statistics/tree/master/ch_foundations_for_inf) from [*OpenIntro Statistics*](https://www.openintro.org/book/os/) (4th edition) by David Diez, Mine Çetinkaya-Rundel, and Christopher D Barr. You have learned how sample proportions vary around a population proportion under the Central Limit Theorem, how to construct and interpret confidence intervals, and how to evaluate competing claims with p-values while balancing Type 1 and Type 2 decision errors.
+
+For the full survey reports behind the datasets in this tutorial, read Pew Research Center's "[Majorities See Government Efforts to Protect the Environment as Insufficient](https://www.pewresearch.org/science/2018/05/14/majorities-see-government-efforts-to-protect-the-environment-as-insufficient/)" (2018) and Gallup's "[In U.S., 56% Favor U.S.-Russian Nuclear Arms Reductions](https://news.gallup.com/poll/161198/favor-russian-nuclear-arms-reductions.aspx)" (2013). For more on choosing thresholds beyond the 0.05 default, read Ronald L. Wasserstein and Nicole A. Lazar's "[The ASA Statement on p-Values: Context, Process, and Purpose](https://doi.org/10.1080/00031305.2016.1154108)" in *The American Statistician*.
+
+Many sentences in this tutorial come from the chapter, used under the book's [CC BY-SA 3.0 license](https://creativecommons.org/licenses/by-sa/3.0/).
+
+### Exercise 1
+
+Render one last time. Commit and push.
+
+Open your repo on GitHub, click `analysis.qmd`, and paste the URL of that page below.
+
+```{r}
+#| label: summary-1
+#| echo: false
+learnr2::question(
+  "Render one last time. Commit and push. Open your repo on GitHub, click analysis.qmd, and paste the URL of that page below.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+Your answer should look like `https://github.com/your-github-username/foundations-for-inference/blob/main/analysis.qmd`.
+
+###
+
+Your analysis pairs confidence intervals that quantify plausible parameter ranges with hypothesis tests that weigh evidence against a skeptical null.
+
+### Exercise 2
+
+Publish your analysis to GitHub Pages. In a bash Terminal, run:
+
+```bash
+quarto publish gh-pages analysis.qmd
+```
+
+Paste the URL of your published page.
+
+```{r}
+#| label: summary-2
+#| echo: false
+learnr2::question(
+  "Publish your analysis to GitHub Pages. In a bash Terminal, run: quarto publish gh-pages analysis.qmd Paste the URL of your published page.",
+  type = "reflection_editable",
+  show_text = FALSE
+)
+```
+
+###
+
+Your answer should look like `https://your-github-username.github.io/foundations-for-inference/`.
+
+###
+
+Every confidence interval and p-value in later chapters builds on the same Central Limit Theorem logic you verified by simulation here.
+
+## Your Answers
+
+```{r}
+#| label: your-answers-1
+#| echo: false
+learnr2::question(
+  "How many minutes, approximately, did it take you to complete this
+  tutorial? For example, an hour and a half would be 90 minutes.",
+  type = "reflection_editable",
+  validate = "integer"
+)
+```
+
+```{r}
+#| label: your-answers-2
+#| echo: false
+learnr2::download_answers_button(filename_prefix = "foundations-for-inference")
+```
