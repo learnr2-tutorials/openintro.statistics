@@ -30,7 +30,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Chapter 1: Introduction to data](https://github.com/OpenIntroStat/openintro-statistics/tree/master/ch_intro_to_data) from [*OpenIntro Statistics*](https://www.openintro.org/book/os/) (4th edition) by David Diez, Mine Çetinkaya-Rundel, and Christopher D Barr. You will learn how data matrices organize cases and variables, how random sampling and observational studies differ from randomized experiments, and why only a randomized experiment can establish cause and effect.
+This tutorial covers [Chapter 1: Introduction to data](https://github.com/OpenIntroStat/openintro-statistics/tree/master/ch_intro_to_data) from [*OpenIntro Statistics*](https://www.openintro.org/book/os/) (4th edition) by David Diez, Mine Çetinkaya-Rundel, and Christopher D Barr. You will learn how data matrices organize cases and variables, how random sampling and observational studies differ from randomized experiments, and why only a randomized experiment can establish cause and effect. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -167,7 +167,7 @@ Source:
 
 ###
 
-The help page misstates the timeline: the 2011 SAMMPRIS trial recorded cumulative stroke outcomes 0 to 30 days and 0 to 365 days after *enrollment*, not after a prior stroke. In practice, it is always important to ask clarifying questions and check documentation against the original study.
+The help page misstates the timeline: the trial counted strokes in the 30 and 365 days after *enrollment*, not after a stroke. Always check documentation against the original study.
 
 ### Exercise 3
 
@@ -196,7 +196,7 @@ stent365 |>
 
 ###
 
-Researchers randomly assigned 224 patients to the *treatment group* (stent plus medical management) and 227 to the *control group* (medical management alone), making this a *randomized experiment*. Giving both groups identical medications and risk-factor care illustrates *controlling*, where researchers do their best to hold constant any other differences between groups.
+Researchers randomly assigned 224 patients to the *treatment group* (stent plus medical management) and 227 to the *control group* (medical management alone). That random assignment makes this a *randomized experiment*.
 
 ### Exercise 4
 
@@ -225,7 +225,7 @@ stent30 |>
 
 ###
 
-Considering data from each patient individually would be a long, cumbersome path toward answering the research question, whereas a two-way count considers all 451 patients at once. Within 30 days, 33 of 224 treatment patients had a stroke compared with 13 of 227 in the control group, which provides a reference point against which we measure the medical impact of stents.
+Within 30 days, 33 treatment patients had a stroke, compared with 13 control patients. The control group provides a reference point against which we measure the medical impact of stents.
 
 ### Exercise 5
 
@@ -259,7 +259,7 @@ stent30 |>
 
 ###
 
-A *summary statistic* is a single number summarizing a large amount of data. At 30 days, the proportion of patients who had a stroke was 0.147 (14.7%) in the treatment group, more than double the 0.0573 (5.7%) proportion in the control group.
+A *summary statistic* is a single number summarizing a large amount of data. At 30 days, 14.7% of the treatment group had had a stroke, more than double the 5.7% in the control group.
 
 ### Exercise 6
 
@@ -288,11 +288,11 @@ stent365 |>
 
 ###
 
-The more cases researchers observe, the more accurately they can estimate the effect of the explanatory variable on the response, a design principle called *replication*. Across all 451 patients in `stent365`, cumulative strokes rose by one year to 45 in the treatment group and 28 in the control group.
+Observing more cases lets researchers estimate an effect more accurately, a principle called *replication*. By one year, strokes had risen to 45 in the treatment group and 28 in the control group.
 
 ### Exercise 7
 
-Replace the code in that chunk so that it calculates the proportion of patients in `stent365` who had a stroke for each `group`, reshapes the result so `control` and `treatment` are separate columns, and adds a `difference` column for treatment minus control. Render.
+Replace the code in that chunk so that it shows the proportion of `stent365` patients who had a stroke in each `group`, side by side, along with the treatment minus control difference. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -300,7 +300,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: experiments-and-the-stent-stroke-trial-7
 #| echo: false
 learnr2::question(
-  "Replace the code in that chunk so that it calculates the proportion of patients in stent365 who had a stroke for each group, reshapes the result so control and treatment are separate columns, and adds a difference column for treatment minus control. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it shows the proportion of stent365 patients who had a stroke in each group, side by side, along with the treatment minus control difference. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -319,11 +319,11 @@ stent365 |>
 
 ###
 
-These two summary statistics are useful in looking for differences in the groups, and we are in for a surprise: an additional 7.8% of patients in the treatment group had a stroke by one year (20.1% versus 12.3%, a difference of 0.0775). That outcome is the opposite of what doctors expected, which was that stents would *reduce* the rate of strokes.
+An additional 7.8% of patients in the treatment group had a stroke by one year (20.1% versus 12.3%). Doctors had expected stents to *reduce* the rate of strokes.
 
 ### Exercise 8
 
-Replace the code in that chunk so that it stacks `stent30` and `stent365` into one table with a `time` column labeled `"0-30 days"` and `"0-365 days"`, and calculates the stroke count and stroke proportion for every combination of `time` and `group`. Render.
+Replace the code in that chunk so that it combines `stent30` and `stent365` into one table, with a `time` column saying which window each row comes from. Calculate the number and proportion of strokes for each `time` and `group`. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -331,7 +331,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: experiments-and-the-stent-stroke-trial-8
 #| echo: false
 learnr2::question(
-  "Replace the code in that chunk so that it stacks stent30 and stent365 into one table with a time column labeled \"0-30 days\" and \"0-365 days\", and calculates the stroke count and stroke proportion for every combination of time and group. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it combines stent30 and stent365 into one table, with a time column saying which window each row comes from. Calculate the number and proportion of strokes for each time and group. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -352,11 +352,11 @@ bind_rows(`0-30 days` = stent30, `0-365 days` = stent365, .id = "time") |>
 
 ###
 
-When researchers keep patients uninformed about their treatment using a *placebo* (fake treatment), a study is *blind*, and when the doctors interacting with patients are also unaware, it is *double-blind*. This trial could not be blinded because patients knew whether they underwent surgery, yet comparing the two windows shows that nearly the entire excess risk occurred within the first 30 days (33 versus 13 strokes, followed by 12 versus 15 additional strokes over the rest of the year).
+A study is *blind* when patients do not know which treatment they received, often because the control group gets a *placebo*, and *double-blind* when their doctors do not know either. This trial could not be blinded, because patients knew whether they had surgery.
 
 ### Exercise 9
 
-Replace the code in that chunk so that it reshapes those stroke proportions to put `control` and `treatment` side by side for both `"0-30 days"` and `"0-365 days"`, and adds columns for the difference (`treatment - control`) and the risk ratio (`treatment / control`). Render.
+Change the code so that it puts the `control` and `treatment` stroke proportions side by side for each `time`, along with their difference and their ratio. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -364,7 +364,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: experiments-and-the-stent-stroke-trial-9
 #| echo: false
 learnr2::question(
-  "Replace the code in that chunk so that it reshapes those stroke proportions to put control and treatment side by side for both \"0-30 days\" and \"0-365 days\", and adds columns for the difference (treatment - control) and the risk ratio (treatment / control). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Change the code so that it puts the control and treatment stroke proportions side by side for each time, along with their difference and their ratio. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -386,11 +386,11 @@ bind_rows(`0-30 days` = stent30, `0-365 days` = stent365, .id = "time") |>
 
 ###
 
-Stents raised stroke risk to 2.57 times the control rate at 30 days and 1.63 times the control rate at 365 days. Blinding a surgical trial would require a *sham surgery*, where control patients undergo surgery without receiving the full treatment, which creates additional risk rather than merely maintaining a patient's baseline risk.
+Stents raised stroke risk to 2.57 times the control rate at 30 days, and to 1.63 times at 365 days. Nearly all of the extra risk came in the first 30 days.
 
 ### Exercise 10
 
-Replace the code in that chunk with a bar chart of the proportion of patients who had a stroke by `group`, with one panel for each `time` (`"0-30 days"` and `"0-365 days"`). Render.
+Replace the code in that chunk with a bar chart of the proportion of patients who had a stroke in each `group`, with one panel for each `time`. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -398,7 +398,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: experiments-and-the-stent-stroke-trial-10
 #| echo: false
 learnr2::question(
-  "Replace the code in that chunk with a bar chart of the proportion of patients who had a stroke by group, with one panel for each time (\"0-30 days\" and \"0-365 days\"). Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Replace the code in that chunk with a bar chart of the proportion of patients who had a stroke in each group, with one panel for each time. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -421,11 +421,11 @@ bind_rows(`0-30 days` = stent30, `0-365 days` = stent365, .id = "time") |>
 
 ###
 
-When researchers suspect another variable such as baseline patient risk influences the response, they may group individuals into *blocks* first and randomize within each block, a strategy called *blocking*. Across both time windows in this trial, the published analysis found compelling evidence of harm by stents in stroke patients.
+In both panels, the treatment bar is taller than the control bar. The published analysis found compelling evidence that stents harmed these patients.
 
 ### Exercise 11
 
-Improve the bar chart. Capitalize the group names on the x-axis, format the y-axis as percentages, and label each bar with its percentage rounded to one decimal place. Add a title, human-readable axis labels, a subtitle stating the main finding, and a caption naming the data source and sample size. Use a minimal theme. Render.
+Improve the bar chart. Show percentages on the y-axis and on each bar. Add a title, axis labels, a subtitle that states the main finding, and a caption naming the source and the number of patients. Use a minimal theme. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -433,7 +433,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: experiments-and-the-stent-stroke-trial-11
 #| echo: false
 learnr2::question(
-  "Improve the bar chart. Capitalize the group names on the x-axis, format the y-axis as percentages, and label each bar with its percentage rounded to one decimal place. Add a title, human-readable axis labels, a subtitle stating the main finding, and a caption naming the data source and sample size. Use a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the bar chart. Show percentages on the y-axis and on each bar. Add a title, axis labels, a subtitle that states the main finding, and a caption naming the source and the number of patients. Use a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -473,9 +473,34 @@ bind_rows(`0-30 days` = stent30, `0-365 days` = stent365, .id = "time") |>
 
 ###
 
-Do not generalize the results of this study to all patients and all stents. This study looked at volunteer patients with specific intracranial arterial stenosis and only tested the self-expanding Wingspan stent, yet its 14.7% versus 5.7% early stroke rates remind us to keep our eyes open for surprises.
+Do not generalize these results to all patients and all stents. The study looked only at volunteer patients with intracranial arterial stenosis, and it tested only the Wingspan stent.
 
 ### Exercise 12
+
+Describe what this graphic shows.
+
+```{r}
+#| label: experiments-and-the-stent-stroke-trial-12
+#| echo: false
+learnr2::question(
+  "Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+The graphic shows the share of patients who had a stroke in the control and treatment groups, at 30 days and at one year. Stents more than doubled the 30-day stroke rate, 14.7% against 5.7%, and the treatment group was still worse at one year.
+
+###
+
+Random assignment is what lets us read this gap as an effect of the stents. Without it, the two groups might have differed in other ways from the start.
+
+### Exercise 13
 
 Commit `analysis.qmd` with the message below, and push.
 
@@ -486,7 +511,7 @@ Analyze the stent stroke experiment
 In the bash Terminal, run `git log --oneline -3`. CP/CR.
 
 ```{r}
-#| label: experiments-and-the-stent-stroke-trial-12
+#| label: experiments-and-the-stent-stroke-trial-13
 #| echo: false
 learnr2::question(
   "Commit analysis.qmd with the message below, and push. Analyze the stent stroke experiment In the bash Terminal, run git log --oneline -3. CP/CR.",
@@ -504,7 +529,7 @@ learnr2::question(
 
 ###
 
-While the chance a fair coin lands heads is 50%, 100 flips rarely produce 50 heads because natural fluctuation is part of almost any data-generating process. Later tutorials test whether an observed difference like 7.8 percentage points is so large that we should reject the notion that it was due to chance.
+A fair coin lands heads half the time, yet 100 flips rarely give exactly 50 heads, because natural variation is part of almost any data. Statistical inference asks whether a difference such as 7.8 percentage points is too large to blame on that variation.
 
 ## Observational data, sampling, and US counties
 
@@ -537,7 +562,7 @@ loan50 |>
 
 ###
 
-These rows form a *data matrix*, where each row corresponds to a unique *case* (or *observational unit*) and each column corresponds to a *variable*. The first row represents a \$22,000 Lending Club loan with an interest rate of 10.90% for a New Jersey renter whose total income is \$59,000.
+These rows form a *data matrix*, where each row is a unique *case* (or *observational unit*) and each column is a *variable*. The first row is a \$22,000 loan at a 10.90% interest rate to a New Jersey renter.
 
 ### Exercise 2
 
@@ -571,7 +596,7 @@ loan50 |>
 
 ###
 
-A variable is *numerical* when it can take a wide range of numerical values and it is sensible to add, subtract, or take averages with those values. Loan `term` is *discrete* because it only takes whole-month values with jumps (36 loans at 36 months and 14 at 60 months), whereas `interest_rate` is *continuous* (averaging 10.8% for 36-month loans and 13.6% for 60-month loans).
+A variable is *numerical* when it makes sense to add, subtract, or average its values. `term` is *discrete*, taking only whole-month values such as 36 and 60, whereas `interest_rate` is *continuous*.
 
 ### Exercise 3
 
@@ -600,16 +625,41 @@ loan50 |>
 
 ###
 
-Because the responses of `grade` are categories, it is a *categorical* variable whose possible values are called its *levels*. Since loan quality has a natural ordering from A (15 loans) and B (19 loans) down through E (2 loans), `grade` is an *ordinal* variable, while a categorical variable without a special ordering such as `state` is a *nominal* variable.
+`grade` is a *categorical* variable, and its possible values are called *levels*. Its levels have a natural order, from A down to E, so it is *ordinal*, while a categorical variable with no order, such as `state`, is *nominal*.
 
 ### Exercise 4
+
+In your own words, what is the difference between a numerical variable and a categorical variable?
+
+```{r}
+#| label: observational-data-sampling-and-us-counties-4
+#| echo: false
+learnr2::question(
+  "In your own words, what is the difference between a numerical variable and a categorical variable?",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+A numerical variable takes numbers that it makes sense to add, subtract, or average, such as `interest_rate`. A categorical variable takes categories, called levels, such as the loan `grade`.
+
+###
+
+A number can still be a category. A zip code is categorical, because averaging zip codes makes no sense.
+
+### Exercise 5
 
 Replace the code in that chunk so that it prints `county`. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
 ```{r}
-#| label: observational-data-sampling-and-us-counties-4
+#| label: observational-data-sampling-and-us-counties-5
 #| echo: false
 learnr2::question(
   "Replace the code in that chunk so that it prints county. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
@@ -621,49 +671,18 @@ learnr2::question(
 ###
 
 ```{r}
-#| label: observational-data-sampling-and-us-counties-4-answer
+#| label: observational-data-sampling-and-us-counties-5-answer
 #| echo: true
 county
 ```
 
 ###
 
-Each research question refers to a target *population*, while a *sample* such as `loan50` represents a small subset of cases. With 3,142 rows and 15 columns, `county` covers the entire population of US counties using *observational data*, where no treatment has been explicitly applied or withheld.
-
-### Exercise 5
-
-Replace the code in that chunk so that it counts the missing values in every column of `county`, reshapes the result to one row per column with `variable` and `n_missing`, and filters to variables with at least one missing value. Render.
-
-In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
-
-```{r}
-#| label: observational-data-sampling-and-us-counties-5
-#| echo: false
-learnr2::question(
-  "Replace the code in that chunk so that it counts the missing values in every column of county, reshapes the result to one row per column with variable and n_missing, and filters to variables with at least one missing value. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
-  type = "reflection",
-  show_text = FALSE
-)
-```
-
-###
-
-```{r}
-#| label: observational-data-sampling-and-us-counties-5-answer
-#| echo: true
-county |>
-  summarize(across(everything(), \(x) sum(is.na(x)))) |>
-  pivot_longer(everything(), names_to = "variable", values_to = "n_missing") |>
-  filter(n_missing > 0)
-```
-
-###
-
-Only 3 counties are missing `pop_change` and 2 are missing `median_hh_income`, whereas `smoking_ban` is missing for 580 counties. In human surveys, missing values pose a major threat: when only a small fraction of randomly sampled people respond, *non-response bias* can skew results so they are no longer *representative* of the population.
+A research question refers to a target *population*, and a *sample*, such as `loan50`, is a small subset of it. `county` covers the whole population of 3,142 US counties, using *observational data*, where no treatment was applied or withheld.
 
 ### Exercise 6
 
-Replace the code in that chunk so that it filters `county` to rows missing either `pop_change` or `median_hh_income`, and selects `name`, `state`, `pop2010`, `pop2017`, `pop_change`, and `median_hh_income`. Render.
+Replace the code in that chunk so that it counts the missing values in each column of `county`, and shows only the columns that have any. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -671,7 +690,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: observational-data-sampling-and-us-counties-6
 #| echo: false
 learnr2::question(
-  "Replace the code in that chunk so that it filters county to rows missing either pop_change or median_hh_income, and selects name, state, pop2010, pop2017, pop_change, and median_hh_income. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it counts the missing values in each column of county, and shows only the columns that have any. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -683,17 +702,18 @@ learnr2::question(
 #| label: observational-data-sampling-and-us-counties-6-answer
 #| echo: true
 county |>
-  filter(is.na(pop_change) | is.na(median_hh_income)) |>
-  select(name, state, pop2010, pop2017, pop_change, median_hh_income)
+  summarize(across(everything(), \(x) sum(is.na(x)))) |>
+  pivot_longer(everything(), names_to = "variable", values_to = "n_missing") |>
+  filter(n_missing > 0)
 ```
 
 ###
 
-Three small Alaska areas lack 2017 population counts and two counties renamed in 2015 lack 2017 income estimates, leaving 3,137 counties with complete data on both variables. Inspecting unusual rows helps audit data quality, but drawing population conclusions from one or two striking cases is *anecdotal evidence* composed of unusual cases rather than a representative sample.
+Only 3 counties are missing `pop_change` and 2 are missing `median_hh_income`, but 580 are missing `smoking_ban`. In surveys, missing answers can cause *non-response bias*, so that a sample is no longer *representative* of the population.
 
 ### Exercise 7
 
-Replace the code in that chunk so that it drops rows of `county` missing `metro`, `pop_change`, `poverty`, or `median_hh_income`, and calculates the county count, mean `pop_change`, mean `poverty`, and mean `median_hh_income` for each level of `metro`. Render.
+Replace the code in that chunk so that it shows the counties missing `pop_change` or `median_hh_income`, with their `name`, `state`, populations, and those two variables. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -701,7 +721,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: observational-data-sampling-and-us-counties-7
 #| echo: false
 learnr2::question(
-  "Replace the code in that chunk so that it drops rows of county missing metro, pop_change, poverty, or median_hh_income, and calculates the county count, mean pop_change, mean poverty, and mean median_hh_income for each level of metro. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it shows the counties missing pop_change or median_hh_income, with their name, state, populations, and those two variables. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -711,6 +731,36 @@ learnr2::question(
 
 ```{r}
 #| label: observational-data-sampling-and-us-counties-7-answer
+#| echo: true
+county |>
+  filter(is.na(pop_change) | is.na(median_hh_income)) |>
+  select(name, state, pop2010, pop2017, pop_change, median_hh_income)
+```
+
+###
+
+Three small Alaska areas lack 2017 population counts, and two counties renamed in 2015 lack income estimates. Conclusions drawn from a few striking cases like these are *anecdotal evidence*, not a representative sample.
+
+### Exercise 8
+
+Replace the code in that chunk so that it calculates, for each level of `metro`, the number of counties and the mean `pop_change`, `poverty`, and `median_hh_income`. Leave out counties missing any of these four variables. Render.
+
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
+
+```{r}
+#| label: observational-data-sampling-and-us-counties-8
+#| echo: false
+learnr2::question(
+  "Replace the code in that chunk so that it calculates, for each level of metro, the number of counties and the mean pop_change, poverty, and median_hh_income. Leave out counties missing any of these four variables. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  type = "reflection",
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: observational-data-sampling-and-us-counties-8-answer
 #| echo: true
 county |>
   drop_na(metro, pop_change, poverty, median_hh_income) |>
@@ -725,19 +775,19 @@ county |>
 
 ###
 
-The 1,165 metropolitan counties grew by 2.58% on average with 14.2% poverty and \$56,908 mean household income, whereas the 1,971 non-metro counties shrank by 0.678% on average with 17.0% poverty and \$45,520 in income. Assembling past census records is a *retrospective study* that collects data after events have taken place, whereas a *prospective study* identifies individuals and collects information as events unfold.
+The 1,165 metro counties grew by 2.58% on average, while the 1,971 non-metro counties shrank by 0.678%. Census records like these support a *retrospective study*, which collects data after events have taken place.
 
-### Exercise 8
+### Exercise 9
 
-Suppose we could only afford to survey 100 counties. Replace the code in that chunk so that it sets the random seed to `1`, drops rows of `county` missing `metro`, `pop_change`, `poverty`, or `median_hh_income`, draws a simple random sample of 100 counties, and calculates the proportion of `metro` counties, mean `pop_change`, and mean `median_hh_income`. Render.
+Suppose we could only afford to survey 100 counties. With the seed set to `1`, change the code so that it draws a simple random sample of 100 counties and calculates the share that are `metro` and the mean `pop_change` and `median_hh_income`. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
 ```{r}
-#| label: observational-data-sampling-and-us-counties-8
+#| label: observational-data-sampling-and-us-counties-9
 #| echo: false
 learnr2::question(
-  "Suppose we could only afford to survey 100 counties. Replace the code in that chunk so that it sets the random seed to 1, drops rows of county missing metro, pop_change, poverty, or median_hh_income, draws a simple random sample of 100 counties, and calculates the proportion of metro counties, mean pop_change, and mean median_hh_income. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Suppose we could only afford to survey 100 counties. With the seed set to 1, change the code so that it draws a simple random sample of 100 counties and calculates the share that are metro and the mean pop_change and median_hh_income. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -746,7 +796,7 @@ learnr2::question(
 ###
 
 ```{r}
-#| label: observational-data-sampling-and-us-counties-8-answer
+#| label: observational-data-sampling-and-us-counties-9-answer
 #| echo: true
 set.seed(1)
 county |>
@@ -761,19 +811,19 @@ county |>
 
 ###
 
-In a *simple random sample*, each case in the population has an equal chance of being included, like drawing names from a raffle, whereas a *convenience sample* of easily accessible individuals introduces *bias*. Our simple random sample of 100 counties is 38% metropolitan with a mean income of \$51,125, closely tracking the full 3,136-county figures of 37.1% and \$49,750.
+In a *simple random sample*, each case in the population has an equal chance of being included, like drawing names from a raffle. Our sample is 38% metro, close to the 37.1% of all counties.
 
-### Exercise 9
+### Exercise 10
 
-Replace the code in that chunk so that it sets the random seed to `1`, drops rows of `county` missing `metro`, `pop_change`, `poverty`, or `median_hh_income`, draws a stratified random sample of 50 counties within each `metro` group, and calculates the county count, mean `pop_change`, and mean `median_hh_income` by `metro`. Render.
+With the seed set to `1`, change the code so that it draws a stratified random sample of 50 counties from each `metro` group. Calculate the number of counties and the mean `pop_change` and `median_hh_income` in each group. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
 ```{r}
-#| label: observational-data-sampling-and-us-counties-9
+#| label: observational-data-sampling-and-us-counties-10
 #| echo: false
 learnr2::question(
-  "Replace the code in that chunk so that it sets the random seed to 1, drops rows of county missing metro, pop_change, poverty, or median_hh_income, draws a stratified random sample of 50 counties within each metro group, and calculates the county count, mean pop_change, and mean median_hh_income by metro. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "With the seed set to 1, change the code so that it draws a stratified random sample of 50 counties from each metro group. Calculate the number of counties and the mean pop_change and median_hh_income in each group. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -782,7 +832,7 @@ learnr2::question(
 ###
 
 ```{r}
-#| label: observational-data-sampling-and-us-counties-9-answer
+#| label: observational-data-sampling-and-us-counties-10-answer
 #| echo: true
 set.seed(1)
 county |>
@@ -798,19 +848,19 @@ county |>
 
 ###
 
-*Stratified sampling* is a divide-and-conquer strategy that groups similar cases into *strata* and then employs simple random sampling within each stratum. Drawing 50 counties per `metro` stratum reproduces the metro-versus-rural contrast in population growth (+2.17% versus -1.10%) and median household income (\$54,146 versus \$46,014).
+*Stratified sampling* groups similar cases into *strata* and then draws a simple random sample within each stratum. Our 50 counties per stratum show the same metro-versus-rural contrast in growth, +2.17% against -1.10%.
 
-### Exercise 10
+### Exercise 11
 
-Replace the code in that chunk so that it sets the random seed to `1`, drops rows of `county` missing `pop_change` or `median_hh_income`, treats states as clusters by sampling 5 distinct states and keeping every county in those 5 states, and summarizes the number of states, number of counties, mean `pop_change`, and mean `median_hh_income`. Render.
+With the seed set to `1`, treat states as clusters: sample 5 states and keep every county in them. Calculate the number of states and counties, and the mean `pop_change` and `median_hh_income`. Leave out only counties missing one of those two variables. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
 ```{r}
-#| label: observational-data-sampling-and-us-counties-10
+#| label: observational-data-sampling-and-us-counties-11
 #| echo: false
 learnr2::question(
-  "Replace the code in that chunk so that it sets the random seed to 1, drops rows of county missing pop_change or median_hh_income, treats states as clusters by sampling 5 distinct states and keeping every county in those 5 states, and summarizes the number of states, number of counties, mean pop_change, and mean median_hh_income. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "With the seed set to 1, treat states as clusters: sample 5 states and keep every county in them. Calculate the number of states and counties, and the mean pop_change and median_hh_income. Leave out only counties missing one of those two variables. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -819,7 +869,7 @@ learnr2::question(
 ###
 
 ```{r}
-#| label: observational-data-sampling-and-us-counties-10-answer
+#| label: observational-data-sampling-and-us-counties-11-answer
 #| echo: true
 set.seed(1)
 county |>
@@ -835,53 +885,20 @@ county |>
 
 ###
 
-In a *cluster sample*, we break up the population into many groups called *clusters*, sample a fixed number of clusters, and include all observations from those clusters, whereas a *multistage sample* takes a random sample within each selected cluster. Cluster and multistage sampling are most economical when clusters are internally diverse and similar to one another, whereas these 5 sampled states (392 counties averaging -0.218% growth and \$44,886 income) sit slightly below national averages.
-
-### Exercise 11
-
-Return to the full county dataset. Replace the code in that chunk so that it drops rows missing `pop_change` or `median_hh_income`, finds the 5 counties with the lowest `median_hh_income`, and selects `name`, `state`, `metro`, `poverty`, `pop_change`, and `median_hh_income`. Render.
-
-In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
-
-```{r}
-#| label: observational-data-sampling-and-us-counties-11
-#| echo: false
-learnr2::question(
-  "Return to the full county dataset. Replace the code in that chunk so that it drops rows missing pop_change or median_hh_income, finds the 5 counties with the lowest median_hh_income, and selects name, state, metro, poverty, pop_change, and median_hh_income. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
-  type = "reflection",
-  show_text = FALSE
-)
-```
-
-###
-
-```{r}
-#| label: observational-data-sampling-and-us-counties-11-answer
-#| echo: true
-county |>
-  drop_na(pop_change, median_hh_income) |>
-  slice_min(median_hh_income, n = 5) |>
-  select(name, state, metro, poverty, pop_change, median_hh_income)
-```
-
-###
-
-All five lowest-income counties (from McCreary County, Kentucky at \$19,264 to Sumter County, Alabama at \$21,663) are non-metropolitan, have poverty rates between 36.0% and 48.2%, and lost population between 2010 and 2017. Income and poverty show a *negative association*, while rural isolation and local job markets act as *confounding variables* correlated with both household income and population change.
+In a *cluster sample*, we divide the population into groups called *clusters*, sample a few clusters, and keep every case in them. Our 5 states hold 392 counties, which shrank by 0.218% on average.
 
 ### Exercise 12
 
-`pop_change` is the percent change in county population from 2010 to 2017, and `median_hh_income` is median household income in US dollars. Replace the code in that chunk so that it drops rows of `county` missing `pop_change` or `median_hh_income` and makes a scatterplot of `pop_change` on the y-axis against `median_hh_income` on the x-axis. Render.
+Return to all of `county`. Change the code so that it shows the 5 counties with the lowest `median_hh_income`, with their `name`, `state`, `metro`, `poverty`, `pop_change`, and `median_hh_income`. Render.
 
-Take a screenshot of the plot in your rendered page and paste it below.
+In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
 ```{r}
 #| label: observational-data-sampling-and-us-counties-12
 #| echo: false
 learnr2::question(
-  "pop_change is the percent change in county population from 2010 to 2017, and median_hh_income is median household income in US dollars. Replace the code in that chunk so that it drops rows of county missing pop_change or median_hh_income and makes a scatterplot of pop_change on the y-axis against median_hh_income on the x-axis. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Return to all of county. Change the code so that it shows the 5 counties with the lowest median_hh_income, with their name, state, metro, poverty, pop_change, and median_hh_income. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
-  allow_image = TRUE,
-  allow_text = FALSE,
   show_text = FALSE
 )
 ```
@@ -891,20 +908,19 @@ learnr2::question(
 ```{r}
 #| label: observational-data-sampling-and-us-counties-12-answer
 #| echo: true
-#| fig-alt: "Scatterplot of pop_change against median_hh_income across 3,137 US counties. Most counties form a dense cloud between 30,000 and 70,000 dollars and between -10 and 15 percent growth, with population change trending upward as median household income increases."
 county |>
   drop_na(pop_change, median_hh_income) |>
-  ggplot(aes(x = median_hh_income, y = pop_change)) +
-  geom_point(alpha = 0.3)
+  slice_min(median_hh_income, n = 5) |>
+  select(name, state, metro, poverty, pop_change, median_hh_income)
 ```
 
 ###
 
-When two variables show some connection with one another, they are called *associated* (or *dependent*) variables, whereas two variables with no evident relationship are *independent*. Counties with higher median household income tend to have higher rates of population growth, a *positive association*, even though many individual counties depart from the trend.
+All five lowest-income counties are non-metro, have poverty rates between 36.0% and 48.2%, and lost population between 2010 and 2017. Income and poverty show a *negative association*, where one tends to fall as the other rises.
 
 ### Exercise 13
 
-Improve the scatterplot. Add a dashed horizontal reference line at 0% population change, add a straight linear trend line without a confidence ribbon, and format the x-axis in dollars. Add a title, human-readable axis labels, a subtitle stating the main finding, and a caption naming the data source and number of counties. Use a minimal theme. Render.
+`pop_change` is the percent change in county population from 2010 to 2017, and `median_hh_income` is median household income in US dollars. Replace the code in that chunk with a scatterplot of `pop_change` against `median_hh_income`. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -912,7 +928,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: observational-data-sampling-and-us-counties-13
 #| echo: false
 learnr2::question(
-  "Improve the scatterplot. Add a dashed horizontal reference line at 0% population change, add a straight linear trend line without a confidence ribbon, and format the x-axis in dollars. Add a title, human-readable axis labels, a subtitle stating the main finding, and a caption naming the data source and number of counties. Use a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "pop_change is the percent change in county population from 2010 to 2017, and median_hh_income is median household income in US dollars. Replace the code in that chunk with a scatterplot of pop_change against median_hh_income. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -924,6 +940,40 @@ learnr2::question(
 
 ```{r}
 #| label: observational-data-sampling-and-us-counties-13-answer
+#| echo: true
+#| fig-alt: "Scatterplot of pop_change against median_hh_income across 3,137 US counties. Most counties form a dense cloud between 30,000 and 70,000 dollars and between -10 and 15 percent growth, with population change trending upward as median household income increases."
+county |>
+  drop_na(pop_change, median_hh_income) |>
+  ggplot(aes(x = median_hh_income, y = pop_change)) +
+  geom_point(alpha = 0.3)
+```
+
+###
+
+Variables that show some connection with one another are *associated*, and variables with no evident relationship are *independent*. Here, counties with higher median household income tend to grow faster, a *positive association*.
+
+### Exercise 14
+
+Improve the scatterplot. Add a reference line at zero population change and a straight trend line, and show the x-axis in dollars. Add a title, axis labels, a subtitle that states the main finding, and a caption naming the source and the number of counties. Use a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: observational-data-sampling-and-us-counties-14
+#| echo: false
+learnr2::question(
+  "Improve the scatterplot. Add a reference line at zero population change and a straight trend line, and show the x-axis in dollars. Add a title, axis labels, a subtitle that states the main finding, and a caption naming the source and the number of counties. Use a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: observational-data-sampling-and-us-counties-14-answer
 #| echo: true
 #| fig-alt: "Scatterplot of percent population change from 2010 to 2017 against median household income in dollars for 3,137 US counties, with a dashed reference line at 0% and an upward-sloping linear trend line. Higher-income counties tended to grow faster while counties below about 45,500 dollars shrank on average, with the trend line rising from roughly -3% near 20,000 dollars to nearly +10% above 120,000 dollars."
 county |>
@@ -945,7 +995,32 @@ county |>
 
 ###
 
-When we suspect one variable might affect another, we label the first the *explanatory variable* (`median_hh_income`) and the second the *response variable* (`pop_change`), though labeling variables this way does nothing to guarantee a causal relationship. Observational studies can provide evidence of a naturally occurring association (with counties below about \$45,500 shrinking on average and wealthier counties growing), but association does not imply causation, and causation can only be inferred from a randomized experiment.
+Here `median_hh_income` is the *explanatory variable* and `pop_change` is the *response variable*, but labeling them this way does not make the relationship causal. Association does not imply causation, and only a randomized experiment can establish cause and effect.
+
+### Exercise 15
+
+Describe what this graphic shows.
+
+```{r}
+#| label: observational-data-sampling-and-us-counties-15
+#| echo: false
+learnr2::question(
+  "Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+The graphic plots each US county's population change from 2010 to 2017 against its median household income. Higher-income counties tended to grow, while lower-income counties tended to shrink, so the trend line slopes upward.
+
+###
+
+Many counties sit far from the trend line. Income accounts for only part of the differences in growth between counties.
 
 ## Summary
 

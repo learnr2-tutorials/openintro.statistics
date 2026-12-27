@@ -29,7 +29,7 @@ learnr2::student_info()
 
 ## Introduction
 
-This tutorial covers [Chapter 4: Distributions of random variables](https://github.com/OpenIntroStat/openintro-statistics/tree/master/ch_distributions) from [*OpenIntro Statistics*](https://www.openintro.org/book/os/) (4th edition) by David Diez, Mine Çetinkaya-Rundel, and Christopher D Barr. You will learn how to standardize observations with Z-scores and evaluate normal approximations on real measurements, and how geometric, binomial, negative binomial, and Poisson models describe discrete waiting times and event counts.
+This tutorial covers [Chapter 4: Distributions of random variables](https://github.com/OpenIntroStat/openintro-statistics/tree/master/ch_distributions) from [*OpenIntro Statistics*](https://www.openintro.org/book/os/) (4th edition) by David Diez, Mine Çetinkaya-Rundel, and Christopher D Barr. You will standardize observations with Z-scores, check a normal model against real measurements, and use four models for counts. Open this tutorial in Chrome or Edge, so that its voice questions work.
 
 ### Exercise 1
 
@@ -95,15 +95,15 @@ library(openintro)
 
 ###
 
-**openintro** supplies both datasets examined in this tutorial (`possum` and `ami_occurrences`), while base R's probability functions (`pnorm()`, `qnorm()`, `dgeom()`, `dbinom()`, `dnbinom()`, and `dpois()`) evaluate each mathematical model directly.
+**openintro** supplies both datasets in this tutorial, `possum` and `ami_occurrences`. Base R computes the probabilities, percentiles, and random draws for every model we use.
 
 ## Normal models, Z-scores, and empirical checks
 
-Among all the distributions we see in practice, the symmetric, unimodal bell curve known as the *normal distribution* is overwhelmingly the most common. Many variables are nearly normal, though none are ever exactly normal, and we write a normal model with mean $\mu$ and standard deviation $\sigma$ as $N(\mu, \sigma)$.
+The *normal distribution* is the symmetric, unimodal bell curve, and many variables are nearly normal. We write a normal model with mean $\mu$ and standard deviation $\sigma$ as $N(\mu, \sigma)$.
 
 ### Exercise 1
 
-Suppose SAT scores follow $N(\mu = 1100, \sigma = 200)$ and ACT scores follow $N(\mu = 21, \sigma = 6)$, and Ann scored 1300 on the SAT while Tom scored 24 on the ACT. Add a chunk that builds a two-row tibble with `student`, `exam`, `score`, `mean`, and `sd`, then adds `z_score = (score - mean) / sd` and `percentile = pnorm(score, mean = mean, sd = sd)`. Render.
+Suppose SAT scores follow $N(1100, 200)$ and ACT scores follow $N(21, 6)$. Ann scored 1300 on the SAT and Tom scored 24 on the ACT. Add a chunk that shows each student's Z-score and percentile. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -111,7 +111,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: normal-models-z-scores-and-empirical-checks-1
 #| echo: false
 learnr2::question(
-  "Suppose SAT scores follow N(mu = 1100, sigma = 200) and ACT scores follow N(mu = 21, sigma = 6), and Ann scored 1300 on the SAT while Tom scored 24 on the ACT. Add a chunk that builds a two-row tibble with student, exam, score, mean, and sd, then adds z_score = (score - mean) / sd and percentile = pnorm(score, mean = mean, sd = sd). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Suppose SAT scores follow N(1100, 200) and ACT scores follow N(21, 6). Ann scored 1300 on the SAT and Tom scored 24 on the ACT. Add a chunk that shows each student's Z-score and percentile. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -137,11 +137,11 @@ tibble(
 
 ###
 
-The *Z-score* of an observation is the number of standard deviations it falls above or below the mean, bringing observations from different scales onto the *standard normal distribution* $N(\mu = 0, \sigma = 1)$. Ann sits 1.0 standard deviation above the SAT mean at the 84.1st *percentile* (`0.841`), outperforming Tom at 0.5 standard deviations and the 69.1st percentile (`0.691`) on the ACT.
+The *Z-score* of an observation is the number of standard deviations it falls above or below the mean. Ann's score is 1 standard deviation above the SAT mean, better than Tom's 0.5 above the ACT mean.
 
 ### Exercise 2
 
-Continuing with SAT scores from $N(\mu = 1100, \sigma = 200)$, replace the code in that chunk with a one-row tibble containing `prob_at_least_1190` (the upper-tail probability of scoring 1190 or higher), `prob_1100_to_1400` (the probability of scoring between 1100 and 1400), `p95_cutoff` (the 95th percentile via `qnorm()`), and `p975_cutoff` (the 97.5th percentile). Render.
+For SAT scores from $N(1100, 200)$, replace the code in that chunk so that it finds the probability of scoring at least 1190, the probability of scoring between 1100 and 1400, and the 95th and 97.5th percentiles. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -149,7 +149,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: normal-models-z-scores-and-empirical-checks-2
 #| echo: false
 learnr2::question(
-  "Continuing with SAT scores from N(mu = 1100, sigma = 200), replace the code in that chunk with a one-row tibble containing prob_at_least_1190 (the upper-tail probability of scoring 1190 or higher), prob_1100_to_1400 (the probability of scoring between 1100 and 1400), p95_cutoff (the 95th percentile via qnorm()), and p975_cutoff (the 97.5th percentile). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "For SAT scores from N(1100, 200), replace the code in that chunk so that it finds the probability of scoring at least 1190, the probability of scoring between 1100 and 1400, and the 95th and 97.5th percentiles. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -170,11 +170,11 @@ tibble(
 
 ###
 
-Because `pnorm()` returns the area to the left of a cutoff, finding an upper tail area requires subtracting the lower tail from 1, while `qnorm()` inverts the calculation to return the observation at a given percentile. Under $N(1100, 200)$, 32.6% of test takers score at least 1190, 43.3% fall between 1100 and 1400, and the 95th and 97.5th percentiles sit at 1429 and 1492.
+A normal probability is the area under the curve to the left of a cutoff, so an upper tail is 1 minus that area. A percentile reverses the calculation, and the 95th percentile of SAT scores is 1429.
 
 ### Exercise 3
 
-Replace the code in that chunk so that it starts with `tibble(sd_bound = 1:4)` and adds `within_k_sd = pnorm(sd_bound) - pnorm(-sd_bound)` and `beyond_k_sd = 1 - within_k_sd` to verify the normal 68-95-99.7% rule and extreme tail probabilities. Render.
+Replace the code in that chunk so that it shows, for 1, 2, 3, and 4 standard deviations, the probability that a normal observation falls within that distance of the mean, and the probability that it falls beyond. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -182,7 +182,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: normal-models-z-scores-and-empirical-checks-3
 #| echo: false
 learnr2::question(
-  "Replace the code in that chunk so that it starts with tibble(sd_bound = 1:4) and adds within_k_sd = pnorm(sd_bound) - pnorm(-sd_bound) and beyond_k_sd = 1 - within_k_sd to verify the normal 68-95-99.7% rule and extreme tail probabilities. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it shows, for 1, 2, 3, and 4 standard deviations, the probability that a normal observation falls within that distance of the mean, and the probability that it falls beyond. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -202,7 +202,7 @@ tibble(sd_bound = 1:4) |>
 
 ###
 
-In any normal distribution, 68.3%, 95.4%, and 99.7% of observations fall within 1, 2, and 3 standard deviations of the mean. Falling more than 4 standard deviations from the mean is possible in theory, but its probability is only 0.0000633 (roughly 1 in 15,800) when data are nearly normal.
+This is the *68-95-99.7 rule*. In any normal distribution, about 68%, 95%, and 99.7% of observations fall within 1, 2, and 3 standard deviations of the mean.
 
 ### Exercise 4
 
@@ -230,11 +230,11 @@ possum
 
 ###
 
-`possum` contains 8 morphological and trapping measurements on 104 mountain brushtail possums (*Trichosurus caninus*) captured across Victoria, New South Wales, and Queensland by Lindenmayer et al. (1995). The chapter models `head_l` (head length in millimeters) with a normal distribution, which we can check directly against the data.
+`possum` holds measurements on 104 mountain brushtail possums captured in Australia by Lindenmayer et al. (1995). The chapter models `head_l`, head length in millimeters, with a normal distribution.
 
 ### Exercise 5
 
-Replace the code in that chunk so that it summarizes `possum` with the row count `n`, the number of missing values in `head_l` and `total_l` (total body length in centimeters), and the sample mean and standard deviation of both variables. Render.
+Replace the code in that chunk so that it shows the number of possums, the number of missing values in `head_l` and in `total_l`, and the mean and standard deviation of each. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -242,7 +242,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: normal-models-z-scores-and-empirical-checks-5
 #| echo: false
 learnr2::question(
-  "Replace the code in that chunk so that it summarizes possum with the row count n, the number of missing values in head_l and total_l (total body length in centimeters), and the sample mean and standard deviation of both variables. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it shows the number of possums, the number of missing values in head_l and in total_l, and the mean and standard deviation of each. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -267,11 +267,11 @@ possum |>
 
 ###
 
-Because the mean and standard deviation determine a normal distribution's center and spread completely, they are called its *parameters*. Across all 104 possums with zero missing values in either column, `head_l` has mean 92.6 mm and standard deviation 3.57 mm, while `total_l` has mean 87.1 cm and standard deviation 4.31 cm.
+The mean and standard deviation are a normal distribution's *parameters*, because together they fix its center and spread. `head_l` has no missing values, a mean of 92.6 mm, and a standard deviation of 3.57 mm.
 
 ### Exercise 6
 
-Guided Practice 4.4 compares two brushtail possums with head lengths of 95.4 mm and 85.8 mm. Replace the code in that chunk so that it creates `tibble(head_l = c(95.4, 85.8))` and computes `z_score` and `abs_z` (`abs(z_score)`) using the sample mean and standard deviation of `possum$head_l`. Render.
+Two possums have head lengths of 95.4 mm and 85.8 mm. Replace the code in that chunk so that it finds the Z-score of each, using the mean and standard deviation of `head_l` in `possum`. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -279,7 +279,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: normal-models-z-scores-and-empirical-checks-6
 #| echo: false
 learnr2::question(
-  "Guided Practice 4.4 compares two brushtail possums with head lengths of 95.4 mm and 85.8 mm. Replace the code in that chunk so that it creates tibble(head_l = c(95.4, 85.8)) and computes z_score and abs_z (abs(z_score)) using the sample mean and standard deviation of possum$head_l. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Two possums have head lengths of 95.4 mm and 85.8 mm. Replace the code in that chunk so that it finds the Z-score of each, using the mean and standard deviation of head_l in possum. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -299,11 +299,11 @@ tibble(head_l = c(95.4, 85.8)) |>
 
 ###
 
-An observation $x_1$ is said to be more unusual than another observation $x_2$ when the absolute value of its Z-score is larger ($|Z_1| > |Z_2|$), a comparison that is especially informative when a distribution is symmetric. An 85.8 mm head sits 1.90 standard deviations below the mean (`abs_z = 1.90`), making it much more unusual than a 95.4 mm head at `z_score = 0.783`.
+One observation is more unusual than another when the absolute value of its Z-score is larger. The 85.8 mm head, 1.90 standard deviations below the mean, is the more unusual of the two.
 
 ### Exercise 7
 
-Check the 68-95-99.7% rule empirically on `possum`. Replace the code in that chunk so that it standardizes `head_l` and `total_l` into Z-scores and uses `reframe()` to compare `normal_rule` (`pnorm(1:3) - pnorm(-(1:3))`) against the observed proportions `head_l_prop` and `total_l_prop` falling within `sd_bound = 1:3` standard deviations of each mean. Render.
+Replace the code in that chunk so that it compares the 68-95-99.7 rule with the shares of `head_l` and of `total_l` that fall within 1, 2, and 3 standard deviations of their means. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -311,7 +311,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: normal-models-z-scores-and-empirical-checks-7
 #| echo: false
 learnr2::question(
-  "Check the 68-95-99.7% rule empirically on possum. Replace the code in that chunk so that it standardizes head_l and total_l into Z-scores and uses reframe() to compare normal_rule (pnorm(1:3) - pnorm(-(1:3))) against the observed proportions head_l_prop and total_l_prop falling within sd_bound = 1:3 standard deviations of each mean. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it compares the 68-95-99.7 rule with the shares of head_l and of total_l that fall within 1, 2, and 3 standard deviations of their means. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -337,11 +337,11 @@ possum |>
 
 ###
 
-While no finite dataset is exactly normal, checking empirical proportions at 1, 2, and 3 standard deviations tests whether the bell curve is a reliable guide. Both `total_l` (65.4%, 95.2%, and 100%) and `head_l` (75.0%, 93.3%, and 100%) match the 68.3%, 95.4%, and 99.7% benchmarks well, though `head_l` has slightly more animals both inside 1 SD and outside 2 SDs.
+No dataset is exactly normal, but both variables come close to the rule. `head_l` has 75.0% of possums within 1 standard deviation, a little more than the normal model's 68.3%.
 
 ### Exercise 8
 
-Inspect the possums responsible for the tails of `head_l`. Start a new chunk that computes `z_head = (head_l - mean(head_l)) / sd(head_l)`, filters to possums with `abs(z_head) > 2`, selects `site`, `pop`, `sex`, `age`, `head_l`, `total_l`, and `z_head`, and sorts by `z_head`. Render.
+Start a new chunk that lists the possums whose `head_l` is more than 2 standard deviations from the mean, with their Z-scores, `site`, `pop`, `sex`, `age`, and `total_l`, sorted by Z-score. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -349,7 +349,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: normal-models-z-scores-and-empirical-checks-8
 #| echo: false
 learnr2::question(
-  "Inspect the possums responsible for the tails of head_l. Start a new chunk that computes z_head = (head_l - mean(head_l)) / sd(head_l), filters to possums with abs(z_head) > 2, selects site, pop, sex, age, head_l, total_l, and z_head, and sorts by z_head. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Start a new chunk that lists the possums whose head_l is more than 2 standard deviations from the mean, with their Z-scores, site, pop, sex, age, and total_l, sorted by Z-score. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -369,11 +369,11 @@ possum |>
 
 ###
 
-Observations above the mean always have positive Z-scores, while those below the mean always have negative Z-scores. Seven of the 104 possums fall beyond 2 standard deviations, led on the low end by two 1-year-old juveniles with 82.5 mm (`z_head = -2.83`) and 84.7 mm (`z_head = -2.21`) heads and on the high end by two males at site 4 reaching 102.5 mm (`2.77`) and 103.1 mm (`2.94`).
+Seven possums lie more than 2 standard deviations from the mean. The two smallest heads belong to juveniles, and the two largest to males from the same site.
 
 ### Exercise 9
 
-Compare observed quantiles of `head_l` directly against theoretical normal quantiles (the numerical check underlying a normal Q-Q plot). Replace the code in that chunk so that `reframe()` evaluates `percentile = c(0.01, 0.10, 0.25, 0.50, 0.75, 0.90, 0.99)` with `observed_mm = unname(quantile(head_l, percentile))`, `normal_mm = qnorm(percentile, mean = mean(head_l), sd = sd(head_l))`, and `diff_mm = observed_mm - normal_mm`. Render.
+Replace the code in that chunk so that it compares the 1st, 10th, 25th, 50th, 75th, 90th, and 99th percentiles of `head_l` with those of a normal model that has the same mean and standard deviation. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -381,7 +381,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: normal-models-z-scores-and-empirical-checks-9
 #| echo: false
 learnr2::question(
-  "Compare observed quantiles of head_l directly against theoretical normal quantiles (the numerical check underlying a normal Q-Q plot). Replace the code in that chunk so that reframe() evaluates percentile = c(0.01, 0.10, 0.25, 0.50, 0.75, 0.90, 0.99) with observed_mm = unname(quantile(head_l, percentile)), normal_mm = qnorm(percentile, mean = mean(head_l), sd = sd(head_l)), and diff_mm = observed_mm - normal_mm. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it compares the 1st, 10th, 25th, 50th, 75th, 90th, and 99th percentiles of head_l with those of a normal model that has the same mean and standard deviation. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -403,11 +403,11 @@ possum |>
 
 ###
 
-Across the 1st through the 90th percentiles, observed possum head lengths stay within 0.5 mm of the normal model's `qnorm()` cutoffs, with the median at 92.8 mm versus 92.6 mm (`diff_mm = 0.197`). Only at the 99th percentile (`diff_mm = 1.51`) and at the single 82.5 mm juvenile below the 1st percentile do the extreme individuals depart by more than 1 mm.
+This is the numerical check behind a normal *Q-Q plot*. Up to the 90th percentile, the observed head lengths stay within 0.5 mm of the normal model.
 
 ### Exercise 10
 
-Start a new chunk that makes a histogram of `head_l` in `possum` with `binwidth = 1.5`. Render.
+Start a new chunk that makes a histogram of `head_l` in `possum`, with bins 1.5 mm wide. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -415,7 +415,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: normal-models-z-scores-and-empirical-checks-10
 #| echo: false
 learnr2::question(
-  "Start a new chunk that makes a histogram of head_l in possum with binwidth = 1.5. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Start a new chunk that makes a histogram of head_l in possum, with bins 1.5 mm wide. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -436,11 +436,11 @@ possum |>
 
 ###
 
-Always draw a picture when assessing or applying a normal model. The 1.5 mm bins reveal a clear unimodal peak centered near 93 mm, flanked by isolated bars for the smallest juvenile near 82.5 mm and the two largest males above 102 mm.
+Always draw a picture when assessing or applying a normal model. The histogram has one peak near 93 mm, with a few isolated bars far out in each tail.
 
 ### Exercise 11
 
-Improve the histogram of `head_l`. Overlay the fitted normal curve scaled to counts (`nrow(possum) * 1.5 * dnorm(x, mean = mean(possum$head_l), sd = sd(possum$head_l))`) using `stat_function()`, add a dashed vertical line at the mean, and give the bars a clean border. Add a title, a subtitle stating the main takeaway, human-readable axis labels with units, and a caption naming the source and sample size. Use a minimal theme. Render.
+Improve the histogram. Overlay the matching normal curve, scaled to counts, and a dashed line at the mean. Add a title, a subtitle that states the main takeaway, axis labels with units, and a caption with the source and sample size. Use a minimal theme. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -448,7 +448,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: normal-models-z-scores-and-empirical-checks-11
 #| echo: false
 learnr2::question(
-  "Improve the histogram of head_l. Overlay the fitted normal curve scaled to counts (nrow(possum) * 1.5 * dnorm(x, mean = mean(possum$head_l), sd = sd(possum$head_l))) using stat_function(), add a dashed vertical line at the mean, and give the bars a clean border. Add a title, a subtitle stating the main takeaway, human-readable axis labels with units, and a caption naming the source and sample size. Use a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Improve the histogram. Overlay the matching normal curve, scaled to counts, and a dashed line at the mean. Add a title, a subtitle that states the main takeaway, axis labels with units, and a caption with the source and sample size. Use a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -482,9 +482,34 @@ possum |>
 
 ###
 
-Scaling `dnorm()` by sample size times bin width (`104 * 1.5`) places the continuous normal model on the same count scale as the histogram bars so the vertical axis stays interpretable. Changing a normal model's mean shifts the bell curve left or right, while changing its standard deviation stretches or constricts its width around 92.6 mm.
+To sit on the histogram's scale, the normal curve is multiplied by the sample size times the bin width, 104 times 1.5. A larger mean would shift the curve to the right, and a larger standard deviation would widen it.
 
 ### Exercise 12
+
+Describe what this graphic shows.
+
+```{r}
+#| label: normal-models-z-scores-and-empirical-checks-12
+#| echo: false
+learnr2::question(
+  "Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+The histogram shows the head lengths of 104 mountain brushtail possums, with a normal curve on top. The bars closely follow the curve, centered at 92.6 mm, with a few possums far out in the tails.
+
+###
+
+When a normal model fits this well, its two parameters, the mean and the standard deviation, are enough to find the probability of any range of head lengths.
+
+### Exercise 13
 
 Commit `analysis.qmd` with the message below, and push.
 
@@ -495,7 +520,7 @@ Evaluate normal models on possum measurements
 In the bash Terminal, run `git log --oneline -3`. CP/CR.
 
 ```{r}
-#| label: normal-models-z-scores-and-empirical-checks-12
+#| label: normal-models-z-scores-and-empirical-checks-13
 #| echo: false
 learnr2::question(
   "Commit analysis.qmd with the message below, and push. Evaluate normal models on possum measurements In the bash Terminal, run git log --oneline -3. CP/CR.",
@@ -513,15 +538,15 @@ learnr2::question(
 
 ###
 
-Standardized Z-scores and normal tail areas carry directly into Chapters 5 through 7, where sample proportions and sample means follow nearly normal sampling distributions under the Central Limit Theorem.
+In large samples, sample proportions and sample means follow nearly normal distributions. That is why Z-scores and normal tail areas appear throughout statistical inference.
 
 ## Geometric, binomial, negative binomial, and Poisson counts
 
-When an individual trial has only two possible outcomes, labeled *success* (`1`) or *failure* (`0`) with probability of success $p$, it is called a *Bernoulli random variable* with mean $\mu = p$ and standard deviation $\sigma = \sqrt{p(1 - p)}$. Combining independent Bernoulli trials or counting rare events across a large population produces four classic discrete distributions.
+A trial with only two outcomes, success or failure, is a *Bernoulli random variable*. Independent Bernoulli trials, and rare events in a large population, give four classic models for counts.
 
 ### Exercise 1
 
-In the chapter's health insurance example, $p = 0.70$ of insured individuals stay below their deductible in a given year (a success). In R, `dgeom(x, prob)` and `pgeom(x, prob)` count `x` *failures* before the first success, so finding the first success on trial `n` means `n - 1` failures. Start a new chunk with `tibble(trial = 1:5)` and add `prob = dgeom(trial - 1, prob = 0.7)` and `cum_prob = pgeom(trial - 1, prob = 0.7)`. Render.
+In the chapter's insurance example, each person has a 0.7 chance of staying below their deductible, a success. Start a new chunk that shows, for trials 1 to 5, the chance that the first success comes on that trial, and the cumulative chance. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -529,7 +554,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: geometric-binomial-negative-binomial-and-poisson-counts-1
 #| echo: false
 learnr2::question(
-  "In the chapter's health insurance example, p = 0.70 of insured individuals stay below their deductible in a given year (a success). In R, dgeom(x, prob) and pgeom(x, prob) count x failures before the first success, so finding the first success on trial n means n - 1 failures. Start a new chunk with tibble(trial = 1:5) and add prob = dgeom(trial - 1, prob = 0.7) and cum_prob = pgeom(trial - 1, prob = 0.7). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "In the chapter's insurance example, each person has a 0.7 chance of staying below their deductible, a success. Start a new chunk that shows, for trials 1 to 5, the chance that the first success comes on that trial, and the cumulative chance. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -549,11 +574,11 @@ tibble(trial = 1:5) |>
 
 ###
 
-The *geometric distribution* describes the waiting time until the first success across *independent and identically distributed* Bernoulli trials, with probability $(1 - p)^{n - 1} p$ on trial $n$. Probabilities decrease exponentially fast from 0.700 on trial 1 to 0.210 on trial 2 and 0.063 on trial 3, giving a 0.973 cumulative chance of finding a success within 3 cases (`1 - 0.3^3`).
+The *geometric distribution* describes the waiting time until the first success in independent trials that share one probability of success. Its probabilities fall fast, from 0.700 on the first trial to 0.210 on the second.
 
 ### Exercise 2
 
-Check the geometric distribution's mean and standard deviation formulas by simulation. Replace the code in that chunk so that it sets the random seed to `1`, simulates 10,000 waiting times `trials = rgeom(10000, prob = 0.7) + 1`, and summarizes `sim_mean`, `theo_mean` (`1 / 0.7`), `sim_sd`, and `theo_sd` (`sqrt((1 - 0.7) / 0.7^2)`). Render.
+Replace the code in that chunk so that it sets the seed to 1, simulates 10,000 waiting times for a first success with a 0.7 chance of success, and compares their mean and standard deviation with the geometric formulas. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -561,7 +586,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: geometric-binomial-negative-binomial-and-poisson-counts-2
 #| echo: false
 learnr2::question(
-  "Check the geometric distribution's mean and standard deviation formulas by simulation. Replace the code in that chunk so that it sets the random seed to 1, simulates 10,000 waiting times trials = rgeom(10000, prob = 0.7) + 1, and summarizes sim_mean, theo_mean (1 / 0.7), sim_sd, and theo_sd (sqrt((1 - 0.7) / 0.7^2)). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it sets the seed to 1, simulates 10,000 waiting times for a first success with a 0.7 chance of success, and compares their mean and standard deviation with the geometric formulas. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -584,11 +609,11 @@ tibble(trials = rgeom(10000, prob = 0.7) + 1) |>
 
 ###
 
-It takes on average $\mu = 1 / p$ trials to observe the first success with standard deviation $\sigma = \sqrt{(1 - p) / p^2}$, and because the geometric distribution is always right-skewed, it can never be well-approximated by a normal model. Across 10,000 simulated draws, the sample mean of 1.43 trials and standard deviation of 0.784 match the exact formulas 1.43 and 0.782.
+On average it takes $1 / p$ trials to see the first success, here 1.43, and the simulated mean matches. The geometric distribution is always right-skewed, so a normal model never fits it well.
 
 ### Exercise 3
 
-Now count successes in a fixed number of trials ($p = 0.70$) as in Examples 4.25 and 4.26 ($k = 3$ of $n = 4$ and $k = 5$ of $n = 8$ policyholders staying below their deductible). Replace the code in that chunk with `tibble(n = c(4, 8), k = c(3, 5))` and add `scenarios = choose(n, k)`, `single_seq = 0.7^k * 0.3^(n - k)`, and `binom_prob = dbinom(k, size = n, prob = 0.7)`. Render.
+With the same 0.7 chance of success, replace the code in that chunk so that it finds the probability that exactly 3 of 4 policyholders stay below their deductible, and that exactly 5 of 8 do. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -596,7 +621,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: geometric-binomial-negative-binomial-and-poisson-counts-3
 #| echo: false
 learnr2::question(
-  "Now count successes in a fixed number of trials (p = 0.70) as in Examples 4.25 and 4.26 (k = 3 of n = 4 and k = 5 of n = 8 policyholders staying below their deductible). Replace the code in that chunk with tibble(n = c(4, 8), k = c(3, 5)) and add scenarios = choose(n, k), single_seq = 0.7^k * 0.3^(n - k), and binom_prob = dbinom(k, size = n, prob = 0.7). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "With the same 0.7 chance of success, replace the code in that chunk so that it finds the probability that exactly 3 of 4 policyholders stay below their deductible, and that exactly 5 of 8 do. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -617,11 +642,11 @@ tibble(n = c(4, 8), k = c(3, 5)) |>
 
 ###
 
-The *binomial distribution* describes the probability of having exactly $k$ successes in $n$ independent Bernoulli trials as $\binom{n}{k} p^k (1 - p)^{n - k}$, with mean $\mu = np$ and standard deviation $\sigma = \sqrt{np(1 - p)}$. For 5 successes in 8 policyholders, `choose(8, 5)` counts 56 equally likely arrangements of probability 0.00454 each, multiplying to `0.254`.
+The *binomial distribution* gives the probability of exactly $k$ successes in $n$ independent trials. It multiplies the probability of one ordering of the successes by the number of orderings, which for 5 of 8 is 56.
 
 ### Exercise 4
 
-Test when the normal approximation $N(np, \sqrt{np(1 - p)})$ to the binomial works and when it breaks down across three cases: a wide lower tail ($n = 400$, $p = 0.15$, $k \le 42$), a narrow three-count interval ($n = 400$, $p = 0.15$, $49 \le k \le 51$), and a small sample violating $np \ge 10$ ($n = 10$, $p = 0.10$, $k = 0$). Replace the code in that chunk to build a three-row comparison table showing `scenario`, `np`, `exact_binom`, `raw_normal`, and the $\pm 0.5$ continuity-corrected `corrected_normal`. Render.
+Replace the code in that chunk so that it compares exact binomial probabilities with the normal approximation, with and without a continuity correction, in three cases: at most 42 of 400 with $p = 0.15$, 49 to 51 of 400 with $p = 0.15$, and 0 of 10 with $p = 0.10$. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -629,7 +654,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: geometric-binomial-negative-binomial-and-poisson-counts-4
 #| echo: false
 learnr2::question(
-  "Test when the normal approximation N(np, sqrt(np(1 - p))) to the binomial works and when it breaks down across three cases: a wide lower tail (n = 400, p = 0.15, k <= 42), a narrow three-count interval (n = 400, p = 0.15, 49 <= k <= 51), and a small sample violating np >= 10 (n = 10, p = 0.10, k = 0). Replace the code in that chunk to build a three-row comparison table showing scenario, np, exact_binom, raw_normal, and the +/- 0.5 continuity-corrected corrected_normal. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it compares exact binomial probabilities with the normal approximation, with and without a continuity correction, in three cases: at most 42 of 400 with p = 0.15, 49 to 51 of 400 with p = 0.15, and 0 of 10 with p = 0.10. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -669,11 +694,11 @@ tibble(
 
 ###
 
-The binomial distribution is nearly normal only when both $np \ge 10$ and $n(1 - p) \ge 10$, and on narrow count intervals the normal curve is 0.5 units too slim on each side unless widened by $\pm 0.5$. Widening `49..51` to `48.5..51.5` fixes the narrow-interval estimate from `0.0420` to `0.0633` (versus `0.0649` exact), whereas when $np = 1 < 10$ the skewed distribution defeats both normal estimates (`0.146` and `0.242` versus `0.349` exact).
+The binomial is nearly normal only when $np$ and $n(1 - p)$ are both at least 10. In the small case $np$ is 1, and neither normal estimate comes near the exact 0.349.
 
 ### Exercise 5
 
-In Section 4.4, football kicker Brian practices 35-yard field goals ($p = 0.80$) until he makes $k = 4$ kicks. Because R's `dnbinom(x, size, prob)` counts `x = attempts - size` *failures* before the $k$-th success, replace the code in that chunk with `tibble(attempts = 4:8)` and add `failures = attempts - 4`, `prob = dnbinom(failures, size = 4, prob = 0.8)`, and `cum_prob = pnbinom(failures, size = 4, prob = 0.8)`. Render.
+Brian makes each 35-yard field goal with probability 0.8 and kicks until he makes 4. Replace the code in that chunk so that it shows, for 4 to 8 attempts, the chance that his fourth success comes on that attempt, and the cumulative chance. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -681,7 +706,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: geometric-binomial-negative-binomial-and-poisson-counts-5
 #| echo: false
 learnr2::question(
-  "In Section 4.4, football kicker Brian practices 35-yard field goals (p = 0.80) until he makes k = 4 kicks. Because R's dnbinom(x, size, prob) counts x = attempts - size failures before the k-th success, replace the code in that chunk with tibble(attempts = 4:8) and add failures = attempts - 4, prob = dnbinom(failures, size = 4, prob = 0.8), and cum_prob = pnbinom(failures, size = 4, prob = 0.8). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Brian makes each 35-yard field goal with probability 0.8 and kicks until he makes 4. Replace the code in that chunk so that it shows, for 4 to 8 attempts, the chance that his fourth success comes on that attempt, and the cumulative chance. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -702,11 +727,11 @@ tibble(attempts = 4:8) |>
 
 ###
 
-The *negative binomial distribution* generalizes the geometric distribution by giving the probability $\binom{n - 1}{k - 1} p^k (1 - p)^{n - k}$ of observing the $k$-th success on the $n$-th independent trial, requiring that the final trial be a success. Brian has a `0.164` probability of making his fourth kick on his sixth attempt (`failures = 2`) and a `0.737` probability of finishing within five attempts.
+The *negative binomial distribution* gives the probability that the $k$-th success comes on the $n$-th independent trial, so the last trial must be a success. Brian makes his fourth kick on his sixth attempt with probability 0.164.
 
 ### Exercise 6
 
-Historical New York City records show an average of $\lambda = 4.4$ hospitalizations per day for acute myocardial infarction (heart attack). Replace the code in that chunk with a one-row tibble using `dpois()` and `ppois()` at `lambda = 4.4` to compute `prob_0` (zero events in a day), `prob_4` (exactly 4 events), `prob_at_most_2` (2 or fewer events), and `prob_more_than_8` (more than 8 events). Render.
+New York City averages 4.4 hospitalizations a day for acute myocardial infarction, or heart attack. Replace the code in that chunk so that it finds the probability of 0 in a day, of exactly 4, of 2 or fewer, and of more than 8. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
@@ -714,7 +739,7 @@ In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 #| label: geometric-binomial-negative-binomial-and-poisson-counts-6
 #| echo: false
 learnr2::question(
-  "Historical New York City records show an average of lambda = 4.4 hospitalizations per day for acute myocardial infarction (heart attack). Replace the code in that chunk with a one-row tibble using dpois() and ppois() at lambda = 4.4 to compute prob_0 (zero events in a day), prob_4 (exactly 4 events), prob_at_most_2 (2 or fewer events), and prob_more_than_8 (more than 8 events). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "New York City averages 4.4 hospitalizations a day for acute myocardial infarction, or heart attack. Replace the code in that chunk so that it finds the probability of 0 in a day, of exactly 4, of 2 or fewer, and of more than 8. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -735,16 +760,41 @@ tibble(
 
 ###
 
-The *Poisson distribution* estimates the number of independent events in a large population over a unit of time using the *rate* parameter $\lambda$, with $P(\text{observe } k \text{ events}) = \lambda^k e^{-\lambda} / k!$. At $\lambda = 4.4$ heart-attack hospitalizations per day, zero events is rare (`0.0123`), 4 events is the single most probable daily count (`0.192`), and days exceeding 8 events occur 3.58% of the time (`0.0358`).
+The *Poisson distribution* describes the number of independent events in a large population over a unit of time, with one parameter, the *rate* $\lambda$. At a rate of 4.4 a day, 4 is the most likely count, with probability 0.192.
 
 ### Exercise 7
+
+In your own words, what does the Poisson distribution describe?
+
+```{r}
+#| label: geometric-binomial-negative-binomial-and-poisson-counts-7
+#| echo: false
+learnr2::question(
+  "In your own words, what does the Poisson distribution describe?",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+The Poisson distribution describes how many independent events, such as heart attacks, happen in a large population over a unit of time. Its one parameter is the rate, the average number of events in that unit of time.
+
+###
+
+At a rate of 4.4 a day, a day with no heart attacks has probability 0.0123. A day with more than 8 has probability 0.0358.
+
+### Exercise 8
 
 Start a new chunk that prints `ami_occurrences`. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
 ```{r}
-#| label: geometric-binomial-negative-binomial-and-poisson-counts-7
+#| label: geometric-binomial-negative-binomial-and-poisson-counts-8
 #| echo: false
 learnr2::question(
   "Start a new chunk that prints ami_occurrences. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
@@ -756,26 +806,26 @@ learnr2::question(
 ###
 
 ```{r}
-#| label: geometric-binomial-negative-binomial-and-poisson-counts-7-answer
+#| label: geometric-binomial-negative-binomial-and-poisson-counts-8-answer
 #| echo: true
 ami_occurrences
 ```
 
 ###
 
-`ami_occurrences` holds 365 daily counts of NYC acute myocardial infarction hospitalizations (`ami`), simulated for Chapter 4 to mirror NYC's historical daily average of 4.4. Because these data are simulated as independent days, real hospital registries would also require checking whether consecutive days are associated during cold snaps or holidays.
+`ami_occurrences` holds 365 daily counts of heart-attack hospitalizations in New York City, in `ami`. They were simulated for the chapter to match the city's historical average of 4.4 a day.
 
-### Exercise 8
+### Exercise 9
 
-Replace the code in that chunk so that it summarizes `ami_occurrences` with `days = n()`, `mean_ami = mean(ami)`, `var_ami = var(ami)`, `sd_ami = sd(ami)`, and `prop_within_1sd = mean(abs(ami - mean(ami)) <= sd(ami))`. Render.
+Replace the code in that chunk so that it shows the number of days, the mean, variance, and standard deviation of `ami`, and the share of days within 1 standard deviation of the mean. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
 ```{r}
-#| label: geometric-binomial-negative-binomial-and-poisson-counts-8
+#| label: geometric-binomial-negative-binomial-and-poisson-counts-9
 #| echo: false
 learnr2::question(
-  "Replace the code in that chunk so that it summarizes ami_occurrences with days = n(), mean_ami = mean(ami), var_ami = var(ami), sd_ami = sd(ami), and prop_within_1sd = mean(abs(ami - mean(ami)) <= sd(ami)). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it shows the number of days, the mean, variance, and standard deviation of ami, and the share of days within 1 standard deviation of the mean. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -784,7 +834,7 @@ learnr2::question(
 ###
 
 ```{r}
-#| label: geometric-binomial-negative-binomial-and-poisson-counts-8-answer
+#| label: geometric-binomial-negative-binomial-and-poisson-counts-9-answer
 #| echo: true
 ami_occurrences |>
   summarize(
@@ -798,19 +848,19 @@ ami_occurrences |>
 
 ###
 
-A Poisson distribution with rate $\lambda$ has mean $\lambda$ and standard deviation $\sqrt{\lambda}$, which implies its variance equals its mean ($\sigma^2 = \lambda$). Across the 365 days, the sample mean (`4.38`) and sample variance (`4.02`, standard deviation `2.00`) are nearly equal, and 67.9% of days fall within 1 standard deviation of the mean (3 to 6 hospitalizations).
+A Poisson distribution has mean $\lambda$ and variance $\lambda$, so its mean and variance are equal. Here the sample mean, 4.38, and the sample variance, 4.02, are close.
 
-### Exercise 9
+### Exercise 10
 
-Fit a Poisson model using the sample rate `mean(ami_occurrences$ami)` and compare expected day counts against observed day counts from `0` to `11`. Replace the code in that chunk so that it starts with `tibble(ami = 0:11)`, left-joins `count(ami_occurrences, ami, name = "observed_days")`, replaces missing counts with `0`, adds `expected_days = 365 * dpois(ami, lambda = mean(ami_occurrences$ami))`, saves the result as `ami_fit`, and prints all 12 rows (`print(ami_fit, n = 12)`). Render.
+Replace the code in that chunk so that it creates `ami_fit`, which shows, for each count from 0 to 11, the observed number of days and the number a Poisson model with the sample rate expects. Print all 12 rows. Render.
 
 In the R Terminal, run `show_file("analysis.qmd")`. CP/CR.
 
 ```{r}
-#| label: geometric-binomial-negative-binomial-and-poisson-counts-9
+#| label: geometric-binomial-negative-binomial-and-poisson-counts-10
 #| echo: false
 learnr2::question(
-  "Fit a Poisson model using the sample rate mean(ami_occurrences$ami) and compare expected day counts against observed day counts from 0 to 11. Replace the code in that chunk so that it starts with tibble(ami = 0:11), left-joins count(ami_occurrences, ami, name = \"observed_days\"), replaces missing counts with 0, adds expected_days = 365 * dpois(ami, lambda = mean(ami_occurrences$ami)), saves the result as ami_fit, and prints all 12 rows (print(ami_fit, n = 12)). Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
+  "Replace the code in that chunk so that it creates ami_fit, which shows, for each count from 0 to 11, the observed number of days and the number a Poisson model with the sample rate expects. Print all 12 rows. Render. In the R Terminal, run show_file(\"analysis.qmd\"). CP/CR.",
   type = "reflection",
   show_text = FALSE
 )
@@ -819,7 +869,7 @@ learnr2::question(
 ###
 
 ```{r}
-#| label: geometric-binomial-negative-binomial-and-poisson-counts-9-answer
+#| label: geometric-binomial-negative-binomial-and-poisson-counts-10-answer
 #| echo: true
 ami_fit <- tibble(ami = 0:11) |>
   left_join(count(ami_occurrences, ami, name = "observed_days"), by = "ami") |>
@@ -831,46 +881,11 @@ print(ami_fit, n = 12)
 
 ###
 
-A random variable follows a Poisson distribution when we count rare events generated independently across a large population. Across counts 0 through 11, observed days track expected Poisson days closely, rising from 0 observed versus 4.57 expected at 0 events to 82 observed versus 70.1 expected at the mode of 4 events, then tapering to 1 observed versus 1.31 expected at 11 events.
-
-### Exercise 10
-
-Start a new chunk that plots `ami_fit` with `ami` on the x-axis, `observed_days` as bars (`geom_col()`), and `expected_days` as both a line (`geom_line()`) and points (`geom_point()`). Render.
-
-Take a screenshot of the plot in your rendered page and paste it below.
-
-```{r}
-#| label: geometric-binomial-negative-binomial-and-poisson-counts-10
-#| echo: false
-learnr2::question(
-  "Start a new chunk that plots ami_fit with ami on the x-axis, observed_days as bars (geom_col()), and expected_days as both a line (geom_line()) and points (geom_point()). Render. Take a screenshot of the plot in your rendered page and paste it below.",
-  type = "reflection",
-  allow_image = TRUE,
-  allow_text = FALSE,
-  show_text = FALSE
-)
-```
-
-###
-
-```{r}
-#| label: geometric-binomial-negative-binomial-and-poisson-counts-10-answer
-#| echo: true
-#| fig-alt: "Bar chart of observed_days across daily heart-attack counts from 0 to 11 overlaid with connected points showing expected_days under a Poisson model. Both the bars and the Poisson curve peak at 4 events per day and skew to the right out to 11 events."
-ami_fit |>
-  ggplot(aes(x = ami)) +
-  geom_col(aes(y = observed_days)) +
-  geom_line(aes(y = expected_days)) +
-  geom_point(aes(y = expected_days))
-```
-
-###
-
-The distribution of daily heart-attack counts is unimodal and skewed to the right because daily counts cannot drop below zero while occasional high-count days stretch the upper tail to 11. Overlaying the connected Poisson expectations shows that a single rate parameter (`4.38`) captures both the peak near 4 and the right-skewed tail.
+A count follows a Poisson distribution when rare events happen independently across a large population. The observed days track the expected ones closely, with 82 observed and 70.1 expected at the most common count, 4.
 
 ### Exercise 11
 
-Improve the plot of `ami_fit`. Color the bars (`fill = "steelblue", alpha = 0.75`), show every integer count `0:11` on the x-axis with `scale_x_continuous(breaks = 0:11)`, and add a title, a subtitle stating the main finding, human-readable axis labels, and a caption noting the 365 simulated NYC days. Use a minimal theme. Render.
+Start a new chunk that plots `ami_fit`, with the observed days as bars and the expected days as a line with points, for each count. Render.
 
 Take a screenshot of the plot in your rendered page and paste it below.
 
@@ -878,7 +893,7 @@ Take a screenshot of the plot in your rendered page and paste it below.
 #| label: geometric-binomial-negative-binomial-and-poisson-counts-11
 #| echo: false
 learnr2::question(
-  "Improve the plot of ami_fit. Color the bars (fill = \"steelblue\", alpha = 0.75), show every integer count 0:11 on the x-axis with scale_x_continuous(breaks = 0:11), and add a title, a subtitle stating the main finding, human-readable axis labels, and a caption noting the 365 simulated NYC days. Use a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  "Start a new chunk that plots ami_fit, with the observed days as bars and the expected days as a line with points, for each count. Render. Take a screenshot of the plot in your rendered page and paste it below.",
   type = "reflection",
   allow_image = TRUE,
   allow_text = FALSE,
@@ -890,6 +905,41 @@ learnr2::question(
 
 ```{r}
 #| label: geometric-binomial-negative-binomial-and-poisson-counts-11-answer
+#| echo: true
+#| fig-alt: "Bar chart of observed_days across daily heart-attack counts from 0 to 11 overlaid with connected points showing expected_days under a Poisson model. Both the bars and the Poisson curve peak at 4 events per day and skew to the right out to 11 events."
+ami_fit |>
+  ggplot(aes(x = ami)) +
+  geom_col(aes(y = observed_days)) +
+  geom_line(aes(y = expected_days)) +
+  geom_point(aes(y = expected_days))
+```
+
+###
+
+The counts are skewed to the right, because a day cannot have fewer than zero heart attacks but can have as many as 11. A single rate, 4.38, captures both the peak and the long right tail.
+
+### Exercise 12
+
+Improve the plot. Color the bars, label every count on the x-axis, and add a title, a subtitle that states the main finding, axis labels, and a caption noting the 365 simulated days. Use a minimal theme. Render.
+
+Take a screenshot of the plot in your rendered page and paste it below.
+
+```{r}
+#| label: geometric-binomial-negative-binomial-and-poisson-counts-12
+#| echo: false
+learnr2::question(
+  "Improve the plot. Color the bars, label every count on the x-axis, and add a title, a subtitle that states the main finding, axis labels, and a caption noting the 365 simulated days. Use a minimal theme. Render. Take a screenshot of the plot in your rendered page and paste it below.",
+  type = "reflection",
+  allow_image = TRUE,
+  allow_text = FALSE,
+  show_text = FALSE
+)
+```
+
+###
+
+```{r}
+#| label: geometric-binomial-negative-binomial-and-poisson-counts-12-answer
 #| echo: true
 #| fig-alt: "Bar chart of observed daily heart-attack hospitalizations in New York City across 365 simulated days from 0 to 11 events, overlaid with black points and a curve showing expected days from a Poisson distribution with rate 4.38. Observed bars closely follow the right-skewed Poisson curve across the full range, peaking at 82 days with 4 hospitalizations compared to 70.1 expected days."
 ami_fit |>
@@ -910,13 +960,38 @@ ami_fit |>
 
 ###
 
-When event rates shift systematically across time, such as weddings clustering on weekends, a single-rate Poisson curve is no longer adequate on its own. Modeling a Poisson rate $\lambda$ as a function of explanatory variables like day of week or season forms the foundation of *generalized linear models*.
+When a rate shifts over time, as weddings cluster on weekends, a single-rate Poisson model no longer fits. Letting the rate depend on explanatory variables, such as day of the week, leads to *generalized linear models*.
+
+### Exercise 13
+
+Describe what this graphic shows.
+
+```{r}
+#| label: geometric-binomial-negative-binomial-and-poisson-counts-13
+#| echo: false
+learnr2::question(
+  "Describe what this graphic shows.",
+  type = "reflection",
+  allow_audio = TRUE,
+  allow_text = FALSE,
+  max_seconds = 45,
+  show_text = FALSE
+)
+```
+
+###
+
+The plot shows how many of 365 simulated days had each number of heart-attack hospitalizations in New York City, from 0 to 11. The bars closely follow a Poisson model with rate 4.38, which peaks at 4 a day.
+
+###
+
+These days were simulated as independent. Real hospital data would also need a check that neighboring days are not linked, as they may be during cold snaps or holidays.
 
 ## Summary
 
-This tutorial covered [Chapter 4: Distributions of random variables](https://github.com/OpenIntroStat/openintro-statistics/tree/master/ch_distributions) from [*OpenIntro Statistics*](https://www.openintro.org/book/os/) (4th edition) by David Diez, Mine Çetinkaya-Rundel, and Christopher D Barr. You have learned how to standardize observations with Z-scores and evaluate normal approximations on real measurements, and how geometric, binomial, negative binomial, and Poisson models describe discrete waiting times and event counts.
+This tutorial covered [Chapter 4: Distributions of random variables](https://github.com/OpenIntroStat/openintro-statistics/tree/master/ch_distributions) from [*OpenIntro Statistics*](https://www.openintro.org/book/os/) (4th edition) by David Diez, Mine Çetinkaya-Rundel, and Christopher D Barr. You standardized observations with Z-scores, checked a normal model against possum measurements, and used four models for counts.
 
-For the field study behind the mountain brushtail possum measurements, read Lindenmayer et al.'s 1995 [article](https://doi.org/10.1071/ZO9950449) in the *Australian Journal of Zoology*. For R's `d*`, `p*`, `q*`, and `r*` conventions across probability families, see the [Probability distributions](https://cran.r-project.org/doc/manuals/r-release/R-intro.html#Probability-distributions) section of *An Introduction to R*.
+For the field study behind the possum measurements, read Lindenmayer et al.'s 1995 [article](https://doi.org/10.1071/ZO9950449) in the *Australian Journal of Zoology*. For R's probability functions, see the [Probability distributions](https://cran.r-project.org/doc/manuals/r-release/R-intro.html#Probability-distributions) section of *An Introduction to R*.
 
 Many sentences in this tutorial come from the chapter, used under the book's [CC BY-SA 3.0 license](https://creativecommons.org/licenses/by-sa/3.0/).
 
@@ -942,7 +1017,7 @@ Your answer should look like `https://github.com/your-github-username/distributi
 
 ###
 
-Your page pairs a continuous normal-model check on 104 brushtail possums with discrete geometric, binomial, negative binomial, and Poisson calculations culminating in 365 daily NYC heart-attack counts.
+A normal model describes a continuous measurement, such as head length. The geometric, binomial, negative binomial, and Poisson models describe counts.
 
 ### Exercise 2
 
@@ -970,7 +1045,7 @@ Your answer should look like `https://your-github-username.github.io/distributio
 
 ###
 
-Every probability model is an approximation: empirical quantile checks and expected-versus-observed count plots reveal where a mathematical curve fits well and where real-world tails or small sample sizes depart from it.
+Every probability model is an approximation. Comparing a model with the data, as we did with the possum percentiles and the daily counts, shows where it fits and where it does not.
 
 ## Your Answers
 

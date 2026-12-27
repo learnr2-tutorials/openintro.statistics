@@ -69,6 +69,10 @@ book's license and are not included.
 7. `inference-numerical` — Chapter 7: Inference for Numerical Data (`run17` / `ucla_textbooks_f18`, `stem_cells` / `mlb_players_18`)
 8. `linear-regression` — Chapter 8: Introduction to Linear Regression (`possum`, `elmhurst` / `midterms_house`)
 9. `multiple-logistic-regression` — Chapter 9: Multiple and Logistic Regression (`mariokart` / `loans_full_schema`, `resume`)
+- **Voice questions:** every tutorial has three (`allow_audio = TRUE, allow_text =
+  FALSE, max_seconds = 45`), usually one after each topic's finished plot and one on a
+  recent knowledge drop. The Introduction tells students to open the tutorial in
+  Chrome or Edge.
 
 ## Departures from the guide
 
